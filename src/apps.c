@@ -24,30 +24,52 @@ void app_control(void){
 }
 
 void app_paint(void){
- static char canvas[10][52];
+ static unsigned char canvas[10][52];
  static const unsigned char palette[8]={0x70,0x1F,0x2F,0x4F,0x5F,0x2A,0x3E,0x7F};
  int tool=0,colour_index=1,px=-1,py=-1;
- for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';}
+ for(int y=0;y<10;y++)for(int x=0;x<52;x++)canvas[y][x]=0;
  app_page("Sydney Paint");
- app_print(" [Pencil]  [Eraser]  [Fill]  [Save]  [Clear]\n");
+ app_print("Pencil   Eraser   Fill   Save   Clear\n");
  app_print("Colours: ");
  for(int i=0;i<8;i++){app_write(10+(unsigned)i*3,3,' ',palette[i]);app_write(11+(unsigned)i*3,3,' ',palette[i]);}
- app_print("\nClick and drag to draw. Select a tool or colour with the mouse.");
- for(int y=0;y<10;y++)for(int x=0;x<52;x++)app_write(2+(unsigned)x,6+(unsigned)y,'.',0x70);
- for(;;){ int mx=0,my=0,buttons=0; int clicked=app_mouse_poll(&mx,&my,&buttons);
-  int inside=(mx>=2&&mx<54&&my>=6&&my<16);
+ app_print("\nChoose a tool, then draw by holding the left mouse button.");
+ app_print("\nThe canvas uses solid colour blocks, not text symbols.");
+ for(int y=0;y<10;y++)for(int x=0;x<52;x++)app_write(2+(unsigned)x,7+(unsigned)y,' ',palette[0]);
+ for(;;){
+  int mx=0,my=0,buttons=0;
+  int clicked=app_mouse_poll(&mx,&my,&buttons);
+  int inside=(mx>=2&&mx<54&&my>=7&&my<17);
   if(clicked){
-   if(my==2){
-    if(mx>=3&&mx<=10)tool=0; else if(mx>=13&&mx<=20)tool=1; else if(mx>=23&&mx<=28)tool=2;
-    else if(mx>=31&&mx<=36){ char out[530];size_t n=0; for(int y=0;y<10;y++){for(int x=0;x<52;x++)out[n++]=canvas[y][x];out[n++]='\n';}
-     if(fs_write("PAINT.TXT",(const uint8_t*)out,n)){app_print("\nSaved PAINT.TXT");}else{app_print("\nNo writable FAT16 disk found.");}
-    }else if(mx>=39&&mx<=45){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';app_write(2+(unsigned)x,6+(unsigned)y,'.',0x70);}}
-   }else if(my==3&&mx>=10&&mx<34){int p=(mx-10)/3;if(p>=0&&p<8)colour_index=p;}
-   else if(inside&&tool==2){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]='#';app_write(2+(unsigned)x,6+(unsigned)y,'#',palette[colour_index]);}}
+   if(my==3){
+    if(mx>=2&&mx<=9)tool=0;
+    else if(mx>=11&&mx<=18)tool=1;
+    else if(mx>=20&&mx<=25)tool=2;
+    else if(mx>=27&&mx<=32){
+     char out[530];size_t n=0;
+     for(int y=0;y<10;y++){for(int x=0;x<52;x++)out[n++]=(char)('0'+canvas[y][x]);out[n++]='\n';}
+     if(fs_write("PAINT.TXT",(const uint8_t*)out,n))app_print("\nSaved PAINT.TXT");
+     else app_print("\nNo writable FAT16 disk found.");
+    }else if(mx>=34&&mx<=40){
+     for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=0;app_write(2+(unsigned)x,7+(unsigned)y,' ',palette[0]);}
+    }
+   }else if(my==4&&mx>=10&&mx<34){
+    int p=(mx-10)/3;if(p>=0&&p<8)colour_index=p;
+   }
+   if(inside&&tool==2){
+    for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=(unsigned char)colour_index;app_write(2+(unsigned)x,7+(unsigned)y,' ',palette[colour_index]);}
+   }
   }
-  if(buttons&&inside&&tool!=2){int x=mx-2,y=my-6;if(x!=px||y!=py){px=x;py=y;if(tool==0){canvas[y][x]='#';app_write((unsigned)mx,(unsigned)my,'#',palette[colour_index]);}else{canvas[y][x]=' ';app_write((unsigned)mx,(unsigned)my,'.',0x70);}}}else{px=-1;py=-1;}
+  if(buttons&&inside&&tool!=2){
+   int x=mx-2,y=my-7;
+   if(x!=px||y!=py){
+    px=x;py=y;
+    unsigned char c=(unsigned char)(tool==0?colour_index:0);
+    canvas[y][x]=c;
+    app_write((unsigned)mx,(unsigned)my,' ',palette[c]);
+   }
+  }else{px=-1;py=-1;}
   app_mouse_show();
-  for(volatile unsigned int wait=0;wait<12000;wait++)__asm__ volatile("pause");
+  for(volatile unsigned int wait=0;wait<30000;wait++)__asm__ volatile("pause");
  }
 }
 static char note[512];static size_t note_len;
