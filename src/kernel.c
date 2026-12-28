@@ -97,12 +97,12 @@ static void draw_desktop(void) {
     clear_area(0, 1, make_colour(WHITE, BLUE));
     write_at(2, 0, "Windows 96", make_colour(WHITE, BLUE));
     write_at(64, 0, "Project Sydney", make_colour(LIGHT_CYAN, BLUE));
-    clear_area(2, 20, make_colour(LIGHT_GREY, BLUE));
-    write_at(3, 3, "[ My Computer ]", make_colour(WHITE, BLUE));
-    write_at(3, 5, "[ Recycle Bin ]", make_colour(WHITE, BLUE));
-    write_at(28, 8, "Welcome to Windows 96", make_colour(WHITE, BLUE));
-    write_at(28, 10, "A Windows 95 + Windows NT 3.5 inspired OS", make_colour(LIGHT_CYAN, BLUE));
-    write_at(28, 12, "Type HELP to see available commands.", make_colour(WHITE, BLUE));
+    clear_area(2, 20, make_colour(desktop_fg, desktop_bg));
+    write_at(3, 3, "[ My Computer ]", make_colour(WHITE, desktop_bg));
+    write_at(3, 5, "[ Recycle Bin ]", make_colour(WHITE, desktop_bg));
+    write_at(28, 8, "Welcome to Windows 96", make_colour(WHITE, desktop_bg));
+    write_at(28, 10, "A Windows 95 + Windows NT 3.5 inspired OS", make_colour(LIGHT_CYAN, desktop_bg));
+    write_at(28, 12, "Type HELP to see available commands.", make_colour(WHITE, desktop_bg));
     clear_area(22, 3, make_colour(BLACK, LIGHT_GREY));
     write_at(1, 23, " Start ", make_colour(WHITE, BLUE));
     write_at(11, 23, "Windows 96", make_colour(BLACK, LIGHT_GREY));
