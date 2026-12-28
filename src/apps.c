@@ -9,6 +9,7 @@ extern int app_wait(unsigned int);
 extern void app_set_desktop(unsigned char,unsigned char);
 extern void app_sound_test(void);
 extern void app_mouse_show(void);
+extern int app_mouse_poll(int *,int *,int *);
 extern int fs_is_mounted(void);
 extern int fs_list(char *,size_t);
 extern int fs_read(const char *,uint8_t *,size_t);
@@ -23,10 +24,10 @@ void app_control(void){
 }
 
 void app_paint(void){
- static char canvas[10][52]; static unsigned char shades[10][52];
+ static char canvas[10][52];
  static const unsigned char palette[8]={0x70,0x1F,0x2F,0x4F,0x5F,0x2A,0x3E,0x7F};
  int tool=0,colour_index=1,px=-1,py=-1;
- for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';shades[y][x]=palette[colour_index];}
+ for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';}
  app_page("Sydney Paint");
  app_print(" [Pencil]  [Eraser]  [Fill]  [Save]  [Clear]\n");
  app_print("Colours: ");
@@ -40,9 +41,9 @@ void app_paint(void){
     if(mx>=3&&mx<=10)tool=0; else if(mx>=13&&mx<=20)tool=1; else if(mx>=23&&mx<=28)tool=2;
     else if(mx>=31&&mx<=36){ char out[530];size_t n=0; for(int y=0;y<10;y++){for(int x=0;x<52;x++)out[n++]=canvas[y][x];out[n++]='\n';}
      if(fs_write("PAINT.TXT",(const uint8_t*)out,n)){app_print("\nSaved PAINT.TXT");}else{app_print("\nNo writable FAT16 disk found.");}
-    }else if(mx>=39&&mx<=45){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';shades[y][x]=palette[colour_index];app_write(2+(unsigned)x,6+(unsigned)y,'.',0x70);}}
+    }else if(mx>=39&&mx<=45){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';app_write(2+(unsigned)x,6+(unsigned)y,'.',0x70);}}
    }else if(my==3&&mx>=10&&mx<34){int p=(mx-10)/3;if(p>=0&&p<8)colour_index=p;}
-   else if(inside&&tool==2){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]='#';shades[y][x]=palette[colour_index];app_write(2+(unsigned)x,6+(unsigned)y,'#',palette[colour_index]);}}
+   else if(inside&&tool==2){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]='#';app_write(2+(unsigned)x,6+(unsigned)y,'#',palette[colour_index]);}}
   }
   if(buttons&&inside&&tool!=2){int x=mx-2,y=my-6;if(x!=px||y!=py){px=x;py=y;if(tool==0){canvas[y][x]='#';shades[y][x]=palette[colour_index];app_write((unsigned)mx,(unsigned)my,'#',palette[colour_index]);}else{canvas[y][x]=' ';shades[y][x]=palette[colour_index];app_write((unsigned)mx,(unsigned)my,'.',0x70);}}}else{px=-1;py=-1;}
   app_mouse_show();
