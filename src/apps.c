@@ -103,14 +103,17 @@ void app_saver(void){
  for(int i=0;i<180;i++){app_write((unsigned)x,(unsigned)y,' ',0x70);app_write((unsigned)x,(unsigned)y,'S',0x0B);if(app_wait(120000))return;if(x<=1||x>=76)dx=-dx;if(y<=2||y>=20)dy=-dy;x+=dx;y+=dy;}
 }
 void app_clouds(void){
- app_page("Clouds");app_print("      .--.           .--.       .--.\n   .-(    ).      .-(    ).   .-(    ).\n  (___.__)__)    (___.__)__) (___.__)__)\n\nA WINDOWS 95-ERA TRIBUTE EASTER EGG.\nThe original Clouds composition is not included.");app_pause();
+ app_page("Clouds");
+ app_print("A WINDOWS 95-ERA TRIBUTE EASTER EGG.\n\nThe original Clouds composition is not included.");
+ app_pause();
 }
+
 void app_about(void){
  app_page("About Project Sydney");app_print("WINDOWS 96\nCODENAME: PROJECT SYDNEY\n\nA 32-BIT X86 OPERATING SYSTEM PROTOTYPE.\nINSPIRED BY WINDOWS 95 AND WINDOWS NT 3.5.\n\nINDEPENDENT HOBBY PROJECT.");app_pause();
 }
 
 void app_halloween(void){
  app_page("HelloWeen");
- app_print("      .-=========-.      \n      \\\\  .-\"\"\"-.  /      \n       \\\\/  .-.  \\/       \n        |  |   |  |       \n        |  |___|  |       \n        |  '---'  |       \n         \\.     ./        \n          '-----'         \n\nBUT WE'RE NOT MEAN,\nIN OUR TOWN OF HELLOWEEN!\n\nA little Project Sydney seasonal easter egg.");
+ app_print("BUT WE'RE NOT MEAN,\nIN OUR TOWN OF HELLOWEEN!\n\nA little seasonal easter egg.");
  app_pause();
 }
