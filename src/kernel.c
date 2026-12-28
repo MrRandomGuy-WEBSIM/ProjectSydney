@@ -19,7 +19,7 @@ static uint8_t colour = 0x07;
 static uint8_t desktop_bg = BLUE;
 static uint8_t desktop_fg = LIGHT_GREY;
 
-void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
+void gfx_init(uint32_t); int gfx_active(void); void gfx_desktop(void); void gfx_window_begin(const char*); void gfx_clear(void); void gfx_cell(unsigned int,unsigned int,char,uint8_t);\nstatic int application_open;\n\nvoid app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds(void); void app_about(void);
 
@@ -38,7 +38,7 @@ static uint8_t make_colour(uint8_t foreground, uint8_t background) {
 }
 
 static void put_cell(size_t x, size_t y, char c, uint8_t attr) {
-    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);
+    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);\n    gfx_cell((unsigned int)x,(unsigned int)y,c,attr);
 }
 
 static void clear_area(size_t y, size_t rows, uint8_t attr) {
@@ -48,7 +48,7 @@ static void clear_area(size_t y, size_t rows, uint8_t attr) {
 }
 
 static void clear_screen(void) {
-    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));
+    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));\n    gfx_clear();
     cursor_x = 0;
     cursor_y = 0;
 }
@@ -252,15 +252,15 @@ void app_sound_test(void) { opl3_init(); opl3_play_a4(); for(volatile uint32_t d
 
 static void run_command(char* command) {
     if (equals(command, "")) return;
-    if (equals(command, "CONTROL")) app_control();
-    else if (equals(command, "PAINT")) app_paint();
-    else if (equals(command, "NOTEPAD")) app_notepad();
-    else if (equals(command, "FILES") || equals(command, "DIR")) app_files();
-    else if (equals(command, "CLOCK")) app_clock();
-    else if (starts_with(command, "CALC")) app_calc(command + 4);
-    else if (equals(command, "SOUND")) app_sound();
-    else if (equals(command, "SAVER")) app_saver();
-    else if (equals(command, "CLOUDS")) app_clouds();
+    if (equals(command, "CONTROL")) { application_open=1; app_control(); }
+    else if (equals(command, "PAINT")) { application_open=1; app_paint(); }
+    else if (equals(command, "NOTEPAD")) { application_open=1; app_notepad(); }
+    else if (equals(command, "FILES") || equals(command, "DIR")) { application_open=1; app_files(); }
+    else if (equals(command, "CLOCK")) { application_open=1; app_clock(); }
+    else if (starts_with(command, "CALC")) { application_open=1; app_calc(command + 4); }
+    else if (equals(command, "SOUND")) { application_open=1; app_sound(); }
+    else if (equals(command, "SAVER")) { application_open=1; app_saver(); }
+    else if (equals(command, "CLOUDS")) { application_open=1; app_clouds(); }
     else if (equals(command, "HELP")) command_help();
     else if (equals(command, "VER")) print("\nWindows 96 [Version 4.0.96] - Project Sydney");
     else if (equals(command, "CLS")) {
@@ -277,7 +277,7 @@ static void run_command(char* command) {
         print("\n  [PROGRAMS]     <DIR>");
         print("\n  0 files");
     }
-    else if (equals(command, "ABOUT")) app_about();
+    else if (equals(command, "ABOUT")) { application_open=1; app_about(); }
     /* Legacy ABOUT body retained below for source compatibility. */
     else if (equals(command, "ABOUT-LEGACY")) {
         print("\nWindows 96");
