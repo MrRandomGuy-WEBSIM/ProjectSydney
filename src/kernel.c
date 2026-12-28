@@ -174,7 +174,8 @@ char app_key(void){
  }
 }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
-int app_mouse_poll(int *x,int *y,int *buttons){ cursor_hide(); int clicked=mouse_poll(); if(x)*x=mouse_x; if(y)*y=mouse_y; if(buttons)*buttons=mouse_left; cursor_draw(); return clicked; }
+void app_mouse_show(void){cursor_draw();}
+int app_mouse_poll(int *x,int *y,int *buttons){ cursor_hide(); int clicked=mouse_poll(); if(x)*x=mouse_x; if(y)*y=mouse_y; if(buttons)*buttons=mouse_left; return clicked; }
 int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++){if(mouse_poll())return 1;if(inb(0x64)&1){(void)inb(0x60);return 1;}}return 0;}
 void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
 void app_sound_test(void){}
