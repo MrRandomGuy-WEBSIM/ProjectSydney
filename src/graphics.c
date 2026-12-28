@@ -58,6 +58,47 @@ void gfx_init(uint32_t mbi) {
 }
 int gfx_active(void){return active;}
 static void rect(unsigned int x,unsigned int y,unsigned int w,unsigned int h,uint32_t c){for(unsigned int yy=y;yy<y+h;yy++)for(unsigned int xx=x;xx<x+w;xx++)pixel(xx,yy,c);}
+
+static void icon_text(unsigned int x,unsigned int y,const char *s,uint32_t colour) {
+ while(*s) { for(int r=0;r<7;r++){uint8_t bits=glyph(*s,r);for(int b=0;b<5;b++)if(bits&(1<<(4-b)))rect(x+b*2,y+r*2,2,2,colour);} x+=12; s++; }
+}
+static void draw_desktop_icons(void) {
+ /* My Computer */
+ rect(24,48,44,29,rgb(15)); rect(28,52,36,21,rgb(9));
+ rect(40,78,12,4,rgb(15)); rect(34,82,24,3,rgb(15));
+ icon_text(16,91,"MY COMPUTER",rgb(15));
+ /* Recycle Bin */
+ rect(31,128,28,31,rgb(15)); rect(34,132,22,23,rgb(9));
+ rect(28,126,34,3,rgb(15)); rect(38,122,14,3,rgb(15));
+ icon_text(20,163,"RECYCLE BIN",rgb(15));
+ /* Paint */
+ rect(112,49,38,30,rgb(15)); rect(116,53,30,22,rgb(6));
+ rect(120,57,6,6,rgb(4)); rect(132,57,6,6,rgb(14)); rect(138,66,6,6,rgb(2));
+ icon_text(111,91,"PAINT",rgb(15));
+ /* Notepad */
+ rect(112,128,34,34,rgb(15)); rect(116,132,26,26,rgb(7));
+ for(int yy=138;yy<155;yy+=6) rect(120,yy,18,2,rgb(1));
+ icon_text(109,165,"NOTEPAD",rgb(15));
+}
+static int mouse_drawn;
+static int old_mx,old_my;
+static uint32_t mouse_under[12*18];
+void gfx_mouse_draw(int x,int y,int visible) {
+ if(!active)return;
+ if(mouse_drawn) {
+  for(int yy=0;yy<18;yy++)for(int xx=0;xx<12;xx++)pixel((unsigned)old_mx+xx,(unsigned)old_my+yy,mouse_under[yy*12+xx]);
+  mouse_drawn=0;
+ }
+ if(!visible||x<0||y<0||x+12>=(int)screen_w||y+18>=(int)screen_h)return;
+ for(int yy=0;yy<18;yy++)for(int xx=0;xx<12;xx++)mouse_under[yy*12+xx]=*(volatile uint32_t*)((uintptr_t)fb+(uintptr_t)(y+yy)*pitch+(uintptr_t)(x+xx)*4);
+ for(int yy=0;yy<16;yy++)for(int xx=0;xx<=yy/2&&xx<9;xx++) {
+  if(xx==0||xx==yy/2)pixel((unsigned)x+xx,(unsigned)y+yy,0x000000);
+  else pixel((unsigned)x+xx,(unsigned)y+yy,0x00FFFFFF);
+ }
+ for(int yy=9;yy<17;yy++)for(int xx=0;xx<4;xx++)if(xx+yy/2<11)pixel((unsigned)x+5+xx,(unsigned)y+yy,0x000000);
+ old_mx=x;old_my=y;mouse_drawn=1;
+}
+
 void gfx_desktop(void) {
  if(!active) return;
  origin_x=origin_y=0;
@@ -66,6 +107,7 @@ void gfx_desktop(void) {
  rect(0,screen_h-34,screen_w,34,rgb(7));
  rect(4,screen_h-30,62,26,rgb(1));
  rect(72,screen_h-29,screen_w-76,24,rgb(7));
+ draw_desktop_icons();
 }
 void gfx_window_begin(const char *title) {
  if(!active)return;
