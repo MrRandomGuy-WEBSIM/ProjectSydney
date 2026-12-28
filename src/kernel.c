@@ -206,6 +206,7 @@ static void program_manager(void){
     if(x>=44&&x<75&&y==14){app_saver();break;}
     if(x>=44&&x<75&&y==16){app_calc("12+4");break;}
    }
+   cursor_draw();
    if(read_key()==27)return;
   }
  }
@@ -225,6 +226,7 @@ static void handle_start(void){
    if(x>=7&&x<27&&y==21){clear(colour(WHITE,BLUE));text(2,2,"It is now safe to turn off your computer.",colour(BLACK,LIGHT_GREY));for(;;)__asm__ volatile("hlt");}
    if(x>=0&&x<6&&y>=8&&y<=22)return;
   }
+  cursor_draw();
   if(read_key()==27)return;
  }
 }
