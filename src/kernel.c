@@ -305,54 +305,6 @@ int app_wait(unsigned int ticks) { for(volatile unsigned int i=0;i<ticks;i++) { 
 void app_set_desktop(unsigned char fg,unsigned char bg) { desktop_fg=fg; desktop_bg=bg; }
 void app_sound_test(void) { opl3_init(); opl3_play_a4(); for(volatile uint32_t delay=0;delay<12000000;delay++){} opl3_stop(); }
 
-static void run_command(char* command) {
-    if (equals(command, "")) return;
-    if (equals(command, "CONTROL")) { application_open=1; app_control(); }
-    else if (equals(command, "PAINT")) { application_open=1; app_paint(); }
-    else if (equals(command, "NOTEPAD")) { application_open=1; app_notepad(); }
-    else if (equals(command, "FILES") || equals(command, "DIR")) { application_open=1; app_files(); }
-    else if (equals(command, "CLOCK")) { application_open=1; app_clock(); }
-    else if (starts_with(command, "CALC")) { application_open=1; app_calc(command + 4); }
-    else if (equals(command, "SOUND")) { application_open=1; app_sound(); }
-    else if (equals(command, "SAVER")) { application_open=1; app_saver(); }
-    else if (equals(command, "CLOUDS")) { application_open=1; app_clouds(); }
-    else if (equals(command, "HALLOWEEN")) { application_open=1; app_halloween(); }
-    else if (equals(command, "HELP")) command_help();
-    else if (equals(command, "VER")) print("\nWindows 96 [Version 4.0.96] - Project Sydney");
-    else if (equals(command, "CLS")) {
-        clear_area(2, 19, make_colour(LIGHT_GREY, BLUE));
-        cursor_y = 3;
-        cursor_x = 0;
-    }
-    else if (equals(command, "DIR")) {
-        print("\n Volume in drive C is SYDNEY");
-        print("\n Directory of C:\\");
-        print("\n");
-        print("\n  [SYSTEM]       <DIR>");
-        print("\n  [WINDOWS]      <DIR>");
-        print("\n  [PROGRAMS]     <DIR>");
-        print("\n  0 files");
-    }
-    else if (equals(command, "ABOUT")) { application_open=1; app_about(); }
-    /* Legacy ABOUT body retained below for source compatibility. */
-    else if (equals(command, "ABOUT-LEGACY")) {
-        print("\nWindows 96");
-        print("\nCodename: Project Sydney");
-        print("\nA 32-bit x86 operating system prototype.");
-        print("\nInspired by Windows 95 and Windows NT 3.5.");
-    }
-    else if (equals(command, "OPL3")) {
-        opl3_init();
-        opl3_play_a4();
-        for (volatile uint32_t delay = 0; delay < 12000000; ++delay) { }
-        opl3_stop();
-        print("\\nOPL3 initialised. Played a short A4 test tone.");
-        print("\\nThis uses an OPL3-compatible device at ports 388h/389h.");
-    }
-    else if (equals(command, "REBOOT")) request_reboot();
-    else if (equals(command, "SHUTDOWN")) request_shutdown();
-    else print("\nBad command or file name.");
-}
 
 static char read_key(void) {
     static const char keys[128] = {
