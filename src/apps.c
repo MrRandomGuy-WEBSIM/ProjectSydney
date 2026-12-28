@@ -108,3 +108,9 @@ void app_clouds(void){
 void app_about(void){
  app_page("About Project Sydney");app_print("WINDOWS 96\nCODENAME: PROJECT SYDNEY\n\nA 32-BIT X86 OPERATING SYSTEM PROTOTYPE.\nINSPIRED BY WINDOWS 95 AND WINDOWS NT 3.5.\n\nINDEPENDENT HOBBY PROJECT.");app_pause();
 }
+
+void app_halloween(void){
+ app_page("HelloWeen");
+ app_print("      .-=========-.      \n      \\\\  .-\"\"\"-.  /      \n       \\\\/  .-.  \\/       \n        |  |   |  |       \n        |  |___|  |       \n        |  '---'  |       \n         \\.     ./        \n          '-----'         \n\nBUT WE'RE NOT MEAN,\nIN OUR TOWN OF HELLOWEEN!\n\nA little Project Sydney seasonal easter egg.");
+ app_pause();
+}
