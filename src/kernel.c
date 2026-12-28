@@ -16,6 +16,12 @@ enum {
 static size_t cursor_x = 0;
 static size_t cursor_y = 0;
 static uint8_t colour = 0x07;
+static uint8_t desktop_bg = BLUE;
+static uint8_t desktop_fg = LIGHT_GREY;
+
+void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
+void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
+void app_clouds(void); void app_about(void);
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -74,6 +80,16 @@ static int equals(const char* a, const char* b) {
         ++a; ++b;
     }
     return *a == 0 && *b == 0;
+}
+
+static int starts_with(const char* text, const char* prefix) {
+    while (*prefix) {
+        char a=*text++, b=*prefix++;
+        if (a>='a' && a<='z') a-=32;
+        if (b>='a' && b<='z') b-=32;
+        if (a!=b) return 0;
+    }
+    return 1;
 }
 
 static void draw_desktop(void) {
