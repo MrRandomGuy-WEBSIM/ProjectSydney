@@ -111,6 +111,7 @@ static void command_help(void) {
     print("\n  ABOUT    - About Project Sydney");
     print("\n  SHUTDOWN - Open the shutdown confirmation");
     print("\n  REBOOT   - Open the reboot confirmation");
+    print("\n  OPL3     - Initialise the OPL3 FM synthesiser");
 }
 
 static void reboot(void) {
@@ -132,6 +133,43 @@ static void power_off(void) {
 
     /* If the platform does not support these ports, stop the CPU safely. */
     for (;;) __asm__ volatile ("hlt");
+}
+
+static void opl3_write(uint8_t reg, uint8_t value) {
+    outb(0x388, reg);
+    for (volatile int wait = 0; wait < 24; ++wait) { }
+    outb(0x389, value);
+    for (volatile int wait = 0; wait < 72; ++wait) { }
+}
+
+static void opl3_init(void) {
+    /* Enable OPL3 mode and reset both timer flags. */
+    opl3_write(0x04, 0x60);
+    opl3_write(0x04, 0x80);
+    opl3_write(0x105, 0x01);
+
+    /* Set up channel 0 as a simple two-operator FM voice. */
+    opl3_write(0x20, 0x01);
+    opl3_write(0x23, 0x01);
+    opl3_write(0x40, 0x3F);
+    opl3_write(0x43, 0x00);
+    opl3_write(0x60, 0xF2);
+    opl3_write(0x63, 0xF2);
+    opl3_write(0x80, 0x74);
+    opl3_write(0x83, 0x74);
+    opl3_write(0xE0, 0x00);
+    opl3_write(0xE3, 0x00);
+    opl3_write(0xC0, 0x01);
+}
+
+static void opl3_play_a4(void) {
+    /* A4: F-number 580, block 4. */
+    opl3_write(0xA0, 0x44);
+    opl3_write(0xB0, 0x32);
+}
+
+static void opl3_stop(void) {
+    opl3_write(0xB0, 0x12);
 }
 
 static char read_key(void);
@@ -199,6 +237,14 @@ static void run_command(char* command) {
         print("\nCodename: Project Sydney");
         print("\nA 32-bit x86 operating system prototype.");
         print("\nInspired by Windows 95 and Windows NT 3.5.");
+    }
+    else if (equals(command, "OPL3")) {
+        opl3_init();
+        opl3_play_a4();
+        for (volatile uint32_t delay = 0; delay < 12000000; ++delay) { }
+        opl3_stop();
+        print("\\nOPL3 initialised. Played a short A4 test tone.");
+        print("\\nThis uses an OPL3-compatible device at ports 388h/389h.");
     }
     else if (equals(command, "REBOOT")) request_reboot();
     else if (equals(command, "SHUTDOWN")) request_shutdown();
