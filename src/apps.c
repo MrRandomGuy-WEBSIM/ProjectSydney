@@ -102,18 +102,50 @@ void app_saver(void){
  int x=2,y=4,dx=1,dy=1;app_page("Screen Saver");
  for(int i=0;i<180;i++){app_write((unsigned)x,(unsigned)y,' ',0x70);app_write((unsigned)x,(unsigned)y,'S',0x0B);if(app_wait(120000))return;if(x<=1||x>=76)dx=-dx;if(y<=2||y>=20)dy=-dy;x+=dx;y+=dy;}
 }
-void app_clouds(void){
- app_page("Clouds");
- app_print("A WINDOWS 95-ERA TRIBUTE EASTER EGG.\n\nThe original Clouds composition is not included.");
- app_pause();
+static int enter_folder_name(const char *prompt,char *out,size_t cap){
+ app_page("Desktop - New Folder");
+ app_print(prompt);
+ size_t n=0;
+ for(;;){
+  char k=app_key();
+  if(k==27)return 0;
+  if(k=='\n'){out[n]=0;return 1;}
+  if(k=='\\b'){if(n){n--;app_write(2+(unsigned)n,5,' ',0x70);}continue;}
+  if(k>=32&&k<=126&&n+1<cap){out[n++]=k;app_write(2+(unsigned)n-1,5,k,0x70);}
+ }
 }
-
+void app_clouds(void){
+ app_page("Windows 95 Product Team");
+ app_print("THE MICROSOFT WINDOWS 95 PRODUCT TEAM\n\n");
+ app_print("A hidden tribute to the people who made Windows 95.\n\n");
+ app_print("PROJECT SYDNEY - WINDOWS 96\n\n");
+ app_print("Press any key to return.");
+ app_key();
+}
+void app_clouds_folder(void){
+ static const char *names[3]={
+  "and now, the moment you've been waiting for",
+  "we proudly present for your viewing pleasure",
+  "The Microsoft Windows 95 Product Team!"
+ };
+ char entered[96];
+ for(unsigned int stage=0;stage<3;stage++){
+  const char *prompt=stage==0?
+   "Create a new folder on the desktop.\nType its name, then press ENTER:\n\n":
+   "Rename the folder. Type the next exact name, then press ENTER:\n\n";
+  if(!enter_folder_name(prompt,entered,sizeof(entered)))return;
+  unsigned int i=0;while(entered[i]&&names[stage][i]&&entered[i]==names[stage][i])i++;
+  if(entered[i]!=names[stage][i]){
+   app_page("Folder Rename");
+   app_print("That folder name is not correct.\n\nThe Windows 95 sequence has been reset.\n\nPress any key to return.");
+   app_key();return;
+  }
+ }
+ app_page("Desktop");
+ app_print("The Microsoft Windows 95 Product Team!\n\nFolder renamed successfully.\n\nPress ENTER to open the folder.");
+ if(app_key()=='\n')app_clouds();
+}
 void app_about(void){
  app_page("About Project Sydney");app_print("WINDOWS 96\nCODENAME: PROJECT SYDNEY\n\nA 32-BIT X86 OPERATING SYSTEM PROTOTYPE.\nINSPIRED BY WINDOWS 95 AND WINDOWS NT 3.5.\n\nINDEPENDENT HOBBY PROJECT.");app_pause();
 }
 
-void app_halloween(void){
- app_page("HelloWeen");
- app_print("BUT WE'RE NOT MEAN,\nIN OUR TOWN OF HELLOWEEN!\n\nA little seasonal easter egg.");
- app_pause();
-}
