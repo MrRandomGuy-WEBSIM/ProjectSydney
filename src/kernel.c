@@ -111,6 +111,15 @@ static void command_help(void) {
     print("\n  ABOUT    - About Project Sydney");
     print("\n  SHUTDOWN - Open the shutdown confirmation");
     print("\n  REBOOT   - Open the reboot confirmation");
+    print("\n  CONTROL  - Open Control Panel");
+    print("\n  PAINT    - Open Sydney Paint");
+    print("\n  NOTEPAD  - Open Sydney Notepad");
+    print("\n  FILES    - Open File Manager");
+    print("\n  CLOCK    - Open System Clock");
+    print("\n  CALC     - Open Calculator");
+    print("\n  SOUND    - Open Sound Settings");
+    print("\n  SAVER    - Run Screen Saver");
+    print("\n  CLOUDS   - Windows 95 tribute easter egg");
     print("\n  OPL3     - Initialise the OPL3 FM synthesiser");
 }
 
@@ -216,9 +225,27 @@ static void request_shutdown(void) {
     prompt();
 }
 
+static char app_wait_key(void) { char key=0; while(!key) key=read_key(); return key; }
+void app_page(const char* title) { clear_screen(); colour=make_colour(WHITE,BLUE); print("Windows 96 - "); print(title); print("\n"); for(int i=0;i<78;i++) print("="); print("\n\n"); colour=make_colour(BLACK,LIGHT_GREY); }
+void app_print(const char* text) { colour=make_colour(BLACK,LIGHT_GREY); print(text); }
+char app_key(void) { return app_wait_key(); }
+void app_write(unsigned int x,unsigned int y,char c,unsigned char attr) { put_cell(x,y,c,attr); }
+void app_wait(unsigned int ticks) { for(volatile unsigned int i=0;i<ticks;i++) { if(inb(0x64)&1) { (void)inb(0x60); break; } } }
+void app_set_desktop(unsigned char fg,unsigned char bg) { desktop_fg=fg; desktop_bg=bg; }
+void app_sound_test(void) { opl3_init(); opl3_play_a4(); for(volatile uint32_t delay=0;delay<12000000;delay++){} opl3_stop(); }
+
 static void run_command(char* command) {
     if (equals(command, "")) return;
-    if (equals(command, "HELP")) command_help();
+    if (equals(command, "CONTROL")) app_control();
+    else if (equals(command, "PAINT")) app_paint();
+    else if (equals(command, "NOTEPAD")) app_notepad();
+    else if (equals(command, "FILES") || equals(command, "DIR")) app_files();
+    else if (equals(command, "CLOCK")) app_clock();
+    else if (starts_with(command, "CALC")) app_calc(command + 4);
+    else if (equals(command, "SOUND")) app_sound();
+    else if (equals(command, "SAVER")) app_saver();
+    else if (equals(command, "CLOUDS")) app_clouds();
+    else if (equals(command, "HELP")) command_help();
     else if (equals(command, "VER")) print("\nWindows 96 [Version 4.0.96] - Project Sydney");
     else if (equals(command, "CLS")) {
         clear_area(2, 19, make_colour(LIGHT_GREY, BLUE));
