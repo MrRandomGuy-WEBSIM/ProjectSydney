@@ -4,6 +4,23 @@
    separate from kernel boot and device polling. */
 extern void gfx_desktop(void);
 
+static unsigned int clouds_rename_stage;
+static const char *clouds_names[3] = {
+    "and now, the moment you've all been waiting for",
+    "we proudly present for your viewing pleasure",
+    "The Microsoft Windows 95 Product Team!"
+};
+
+int shell_folder_rename(const char *new_name) {
+    const char *expected = clouds_names[clouds_rename_stage];
+    unsigned int i = 0;
+    while (new_name[i] && expected[i] && new_name[i] == expected[i]) i++;
+    if (new_name[i] != expected[i]) { clouds_rename_stage = 0; return 0; }
+    clouds_rename_stage++;
+    if (clouds_rename_stage == 3) { clouds_rename_stage = 0; return 2; }
+    return 1;
+}
+
 void shell_draw_desktop(void) {
     gfx_desktop();
 }
@@ -11,7 +28,9 @@ void shell_draw_desktop(void) {
 int shell_hit_test(int mouse_x, int mouse_y) {
     if (mouse_y >= 23 && mouse_x < 11)
         return SHELL_HIT_START;
-    if (mouse_x >= 2 && mouse_x < 34 && mouse_y >= 11 && mouse_y <= 16)
+    if (mouse_x >= 10 && mouse_x <= 17 && mouse_y >= 10 && mouse_y <= 13)
+        return SHELL_HIT_NEW_FOLDER;
+    if (mouse_x >= 2 && mouse_x <= 8 && mouse_y >= 11 && mouse_y <= 14)
         return SHELL_HIT_PROGRAM_MANAGER;
     return SHELL_HIT_NONE;
 }

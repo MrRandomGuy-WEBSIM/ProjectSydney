@@ -8,6 +8,8 @@ extern void app_write(unsigned int,unsigned int,char,unsigned char);
 extern int app_wait(unsigned int);
 extern void app_set_desktop(unsigned char,unsigned char);
 extern void app_sound_test(void);
+extern int midi_play_clouds(void);
+extern int shell_folder_rename(const char *);
 extern void app_mouse_show(void);
 extern int app_mouse_poll(int *,int *,int *);
 extern int fs_is_mounted(void);
@@ -129,7 +131,7 @@ void app_calc(const char *s){
 }
 
 void app_sound(void){
- app_page("Sound Settings");app_print("OPL3 FM SYNTHESISER\n\n1 - Play test tone\nESC - Return\n\nSome modern PCs do not expose OPL3 hardware.");
+ app_page("Sound Settings");app_print("OPL3 FM SYNTHESISER\n\n1 - Play CLOUDS.MID\nESC - Return\n\nPlace CLOUDS.MID in the FAT16 root directory.\nSome modern PCs do not expose OPL3 hardware.");
  for(;;){char k=app_key();if(k==27)return;if(k=='1')app_sound_test();}
 }
 void app_saver(void){
@@ -150,34 +152,30 @@ static int enter_folder_name(const char *prompt,char *out,size_t cap){
 }
 void app_clouds(void){
  app_page("Windows 95 Product Team");
- app_print("THE MICROSOFT WINDOWS 95 PRODUCT TEAM\n\n");
+ app_print("THE MICROSOFT WINDOWS 95 PRODUCT TEAM!\n\n");
  app_print("A hidden tribute to the people who made Windows 95.\n\n");
  app_print("PROJECT SYDNEY - WINDOWS 96\n\n");
- app_print("Press any key to return.");
+ app_print("Playing CLOUDS.MID through the OPL3 synthesiser...\n");
+ (void)midi_play_clouds();
+ app_print("\nPress any key to return.");
  app_key();
 }
 void app_clouds_folder(void){
- static const char *names[3]={
-  "and now, the moment you've been waiting for",
-  "we proudly present for your viewing pleasure",
-  "The Microsoft Windows 95 Product Team!"
- };
  char entered[96];
  for(unsigned int stage=0;stage<3;stage++){
   const char *prompt=stage==0?
-   "Create a new folder on the desktop.\nType its name, then press ENTER:\n\n":
-   "Rename the folder. Type the next exact name, then press ENTER:\n\n";
-  if(!enter_folder_name(prompt,entered,sizeof(entered)))return;
-  unsigned int i=0;while(entered[i]&&names[stage][i]&&entered[i]==names[stage][i])i++;
-  if(entered[i]!=names[stage][i]){
+   "Rename the ordinary desktop folder named NEW FOLDER.\nEnter its new name, then press ENTER:\n\n":
+   "Rename the same folder again. Enter the next name, then press ENTER:\n\n";
+  if(!enter_folder_name(prompt,entered,sizeof(entered))){(void)shell_folder_rename("");return;}
+  int result=shell_folder_rename(entered);
+  if(result==0){
    app_page("Folder Rename");
-   app_print("That folder name is not correct.\n\nThe Windows 95 sequence has been reset.\n\nPress any key to return.");
+   app_print("That folder name is not correct.\n\nThe rename sequence has been reset.\n\nPress any key to return.");
    app_key();return;
   }
  }
- app_page("Desktop");
- app_print("The Microsoft Windows 95 Product Team!\n\nFolder renamed successfully.\n\nPress ENTER to open the folder.");
- if(app_key()=='\n')app_clouds();
+ app_page("The Microsoft Windows 95 Product Team!");
+ app_clouds();
 }
 void app_about(void){
  app_page("About Project Sydney");app_print("WINDOWS 96\nCODENAME: PROJECT SYDNEY\n\nA 32-BIT X86 OPERATING SYSTEM PROTOTYPE.\nINSPIRED BY WINDOWS 95 AND WINDOWS NT 3.5.\n\nINDEPENDENT HOBBY PROJECT.");app_pause();

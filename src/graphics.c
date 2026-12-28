@@ -79,6 +79,10 @@ static void draw_desktop_icons(void) {
  rect(112,128,34,34,rgb(15)); rect(116,132,26,26,rgb(7));
  for(int yy=138;yy<155;yy+=6) rect(120,yy,18,2,rgb(1));
  icon_text(109,165,"NOTEPAD",rgb(15));
+ /* Ordinary desktop folder: the Easter egg is found by renaming it. */
+ rect(116,224,36,28,rgb(14)); rect(119,218,30,6,rgb(14));
+ rect(120,228,28,20,rgb(6));
+ icon_text(108,255,"NEW FOLDER",rgb(15));
  /* Program Manager */
  rect(24,230,44,30,rgb(15)); rect(28,234,36,22,rgb(9));
  rect(32,238,28,3,rgb(15)); rect(32,245,20,3,rgb(15));

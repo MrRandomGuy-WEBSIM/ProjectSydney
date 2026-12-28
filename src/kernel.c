@@ -26,6 +26,7 @@ void gfx_window_begin(const char*);
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds_folder(void); void app_about(void);
+int midi_play_clouds(void);
 
 static inline uint8_t inb(uint16_t p){uint8_t v;__asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p));return v;}
 static inline void outb(uint16_t p,uint8_t v){__asm__ volatile("outb %0,%1"::"a"(v),"Nd"(p));}
@@ -186,7 +187,7 @@ void app_mouse_show(void){cursor_draw();}
 int app_mouse_poll(int *x,int *y,int *buttons){ cursor_hide(); int clicked=mouse_poll(); if(x)*x=mouse_x-6; if(y)*y=mouse_y-4; if(buttons)*buttons=mouse_left; return clicked; }
 int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++){if(mouse_poll())return 1;if(inb(0x64)&1){(void)inb(0x60);return 1;}}return 0;}
 void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
-void app_sound_test(void){}
+void app_sound_test(void){ (void)midi_play_clouds(); }
 
 static void program_manager_draw(void){
  clear(colour(BLACK,LIGHT_GREY));fill(0,0,W,1,' ',colour(WHITE,BLUE));
@@ -249,8 +250,8 @@ void kernel_main(uint32_t magic,uint32_t mbi){
    int hit=shell_hit_test(mouse_x,mouse_y);
    if(hit==SHELL_HIT_START){handle_start();desktop();}
    else if(hit==SHELL_HIT_PROGRAM_MANAGER){program_manager();desktop();}
+   else if(hit==SHELL_HIT_NEW_FOLDER){app_clouds_folder();desktop();}
   }
-  if(read_key()=='n'){app_clouds_folder();desktop();}
   cursor_draw();
  }
 }
