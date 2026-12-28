@@ -26,6 +26,122 @@ static int mouse_x=400, mouse_y=300;
 static uint8_t mouse_packet[3], mouse_packet_pos;
 static int mouse_left_down;
 static void draw_desktop(void);
+void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
+void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
+void app_clouds(void); void app_about(void); void app_halloween(void);
+
+static inline void outb(uint16_t port, uint8_t value) {
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static inline uint8_t inb(uint16_t port) {
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+static void ps2_wait_write(void) { for(unsigned int i=0;i<100000;i++) if(!(inb(0x64)&2)) return; }
+static void ps2_mouse_command(uint8_t value) { ps2_wait_write(); outb(0x64,0xD4); ps2_wait_write(); outb(0x60,value); }
+static void mouse_init(void) {
+ ps2_wait_write(); outb(0x64,0xA8); /* enable auxiliary device */
+ ps2_wait_write(); outb(0x64,0x20);
+ for(unsigned int i=0;i<100000;i++) if(inb(0x64)&1) { uint8_t cfg=inb(0x60); cfg|=2; cfg&=(uint8_t)~0x20; ps2_wait_write(); outb(0x64,0x60); ps2_wait_write(); outb(0x60,cfg); break; }
+ ps2_mouse_command(0xF4); /* begin sending mouse packets */
+ mouse_x=400; mouse_y=300; mouse_packet_pos=0; mouse_left_down=0;
+ gfx_mouse_draw(mouse_x,mouse_y,1);
+}
+/* Returns 1 when the left button has just been pressed. */
+static int mouse_poll(void) {
+ if(!(inb(0x64)&1)) return 0;
+ uint8_t status=inb(0x64);
+ if(!(status&0x20)) return 0;
+ uint8_t data=inb(0x60);
+ if(mouse_packet_pos==0 && !(data&0x08)) return 0;
+ mouse_packet[mouse_packet_pos++]=data;
+ if(mouse_packet_pos<3) return 0;
+ mouse_packet_pos=0;
+ int dx=(int)(int8_t)mouse_packet[1], dy=(int)(int8_t)mouse_packet[2];
+ mouse_x+=dx; mouse_y-=dy;
+ if(mouse_x<0) mouse_x=0;
+ if(mouse_y<0) mouse_y=0;
+ if(mouse_x>=800) mouse_x=799;
+ if(mouse_y>=600) mouse_y=599;
+ gfx_mouse_draw(mouse_x,mouse_y,1);
+ int pressed=(mouse_packet[0]&1)!=0;
+ int clicked=pressed&&!mouse_left_down;
+ mouse_left_down=pressed;
+ return clicked;
+}
+
+static void handle_mouse_click(void) {
+ gfx_mouse_draw(mouse_x,mouse_y,0);
+ if(mouse_y>=48&&mouse_y<112&&mouse_x>=12&&mouse_x<100) { application_open=1; app_files(); }
+ else if(mouse_y>=120&&mouse_y<190&&mouse_x>=12&&mouse_x<100) { application_open=1; app_files(); }
+ else if(mouse_y>=45&&mouse_y<112&&mouse_x>=105&&mouse_x<170) { application_open=1; app_paint(); }
+ else if(mouse_y>=120&&mouse_y<190&&mouse_x>=105&&mouse_x<170) { application_open=1; app_notepad(); }
+ else if(mouse_y>=(int)566&&mouse_x<70) { application_open=1; app_control(); }
+ if(application_open) { draw_desktop(); application_open=0; }
+ gfx_mouse_draw(mouse_x,mouse_y,1);
+}
+
+
+
+
+static uint8_t make_colour(uint8_t foreground, uint8_t background) {
+    return (uint8_t)(foreground | (background << 4));
+}
+
+static void put_cell(size_t x, size_t y, char c, uint8_t attr) {
+    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);
+    gfx_cell((unsigned int)x,(unsigned int)y,c,attr);
+}
+
+static void clear_area(size_t y, size_t rows, uint8_t attr) {
+    for (size_t row = y; row < y + rows && row < VGA_HEIGHT; ++row)
+        for (size_t col = 0; col < VGA_WIDTH; ++col)
+            put_cell(col, row, ' ', attr);
+}
+
+static void clear_screen(void) {
+    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));
+    gfx_clear();
+    cursor_x = 0;
+    cursor_y = 0;
+}
+
+static void write_at(size_t x, size_t y, const char* text, uint8_t attr) {
+    while (*text && x < VGA_WIDTH) put_cell(x++, y, *text++, attr);
+}
+
+static void print(const char* text) {
+    while (*text) {
+        if (*text == '\n') {
+            cursor_x = 0;
+            ++cursor_y;
+        } else {
+            put_cell(cursor_x, cursor_y, *text, colour);
+            if (++cursor_x >= VGA_WIDTH) { cursor_x = 0; ++cursor_y; }
+        }
+        if (cursor_y >= VGA_HEIGHT) cursor_y = VGA_HEIGHT - 1;
+        ++text;
+    }
+}
+
+static void draw_desktop(void) {
+    clear_screen();
+    gfx_desktop();
+    cursor_x = 0;
+    cursor_y = 0;
+    colour = make_colour(WHITE, BLUE);
+}
+
+static void prompt(void) {
+    cursor_x = 0;
+    cursor_y = 21;
+    colour = make_colour(WHITE, BLUE);
+    print("C:\\SYDNEY> ");
+}
+
 static void opl3_write(uint16_t reg, uint8_t value) {
     uint16_t address_port = (reg & 0x100) ? 0x38A : 0x388;
     uint16_t data_port = (reg & 0x100) ? 0x38B : 0x389;
