@@ -14,6 +14,9 @@ static int cursor_visible;
 
 int fs_init(void);
 void gfx_init(uint32_t);
+int gfx_active(void);
+void gfx_desktop(void);
+void gfx_mouse_draw(int,int,int);
 void gfx_clear(void);
 void gfx_cell(unsigned int,unsigned int,char,uint8_t);
 void gfx_window_begin(const char*);
@@ -70,10 +73,12 @@ static void mouse_init(void){
  mouse_ready=1;
 }
 static void cursor_hide(void){
+ if(gfx_active()){gfx_mouse_draw(mouse_x*10,mouse_y*20,0);cursor_visible=0;return;}
  if(cursor_visible){VGA[mouse_y*W+mouse_x]=cursor_saved;cursor_visible=0;}
 }
 static void cursor_draw(void){
  if(!mouse_ready||cursor_visible)return;
+ if(gfx_active()){gfx_mouse_draw(mouse_x*10,mouse_y*20,1);cursor_visible=1;return;}
  cursor_saved=VGA[mouse_y*W+mouse_x];
  uint8_t a=(uint8_t)(cursor_saved>>8);
  VGA[mouse_y*W+mouse_x]=(uint16_t)0xDB|((uint16_t)((a&0x0F)<<4|(a>>4))<<8);
@@ -112,6 +117,7 @@ static void taskbar(void){
 }
 static void desktop(void){
  clear(colour(WHITE,BLUE));
+ if(gfx_active())gfx_desktop();
  text(2,1,"Windows 96",colour(WHITE,BLUE));
  text(2,3,"Welcome to Windows 96",colour(WHITE,BLUE));
  text(2,5,"A 32-bit x86 desktop operating system.",colour(LIGHT_CYAN,BLUE));
@@ -234,8 +240,8 @@ static void handle_start(void){
  }
 }
 void kernel_main(uint32_t magic,uint32_t mbi){
- (void)mbi;
  if(magic!=0x2BADB002){clear(colour(WHITE,RED));text(2,2,"BOOT ERROR: INVALID MULTIBOOT HANDOFF",colour(WHITE,RED));for(;;)__asm__ volatile("hlt");}
+ gfx_init(mbi);
  (void)fs_init();mouse_init();desktop();
  for(;;){
   if(mouse_poll()){
