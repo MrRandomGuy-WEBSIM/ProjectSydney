@@ -25,6 +25,8 @@ static int application_open;
 static int mouse_x=400, mouse_y=300;
 static uint8_t mouse_packet[3], mouse_packet_pos;
 static int mouse_left_down;
+static void draw_desktop(void);
+static void prompt(void);
 
 static void ps2_wait_write(void) { for(unsigned int i=0;i<100000;i++) if(!(inb(0x64)&2)) return; }
 static void ps2_mouse_command(uint8_t value) { ps2_wait_write(); outb(0x64,0xD4); ps2_wait_write(); outb(0x60,value); }
@@ -48,8 +50,10 @@ static int mouse_poll(void) {
  mouse_packet_pos=0;
  int dx=(int)(int8_t)mouse_packet[1], dy=(int)(int8_t)mouse_packet[2];
  mouse_x+=dx; mouse_y-=dy;
- if(mouse_x<0)mouse_x=0;if(mouse_y<0)mouse_y=0;
- if(mouse_x>=(int)800)mouse_x=799;if(mouse_y>=(int)600)mouse_y=599;
+ if(mouse_x<0) mouse_x=0;
+ if(mouse_y<0) mouse_y=0;
+ if(mouse_x>=800) mouse_x=799;
+ if(mouse_y>=600) mouse_y=599;
  gfx_mouse_draw(mouse_x,mouse_y,1);
  int pressed=(mouse_packet[0]&1)!=0;
  int clicked=pressed&&!mouse_left_down;
