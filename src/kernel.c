@@ -75,12 +75,14 @@ static int mouse_poll(void) {
 }
 
 static void handle_mouse_click(void) {
+ gfx_mouse_draw(mouse_x,mouse_y,0);
  if(mouse_y>=48&&mouse_y<112&&mouse_x>=12&&mouse_x<100) { application_open=1; app_files(); }
  else if(mouse_y>=120&&mouse_y<190&&mouse_x>=12&&mouse_x<100) { application_open=1; app_files(); }
  else if(mouse_y>=45&&mouse_y<112&&mouse_x>=105&&mouse_x<170) { application_open=1; app_paint(); }
  else if(mouse_y>=120&&mouse_y<190&&mouse_x>=105&&mouse_x<170) { application_open=1; app_notepad(); }
  else if(mouse_y>=(int)566&&mouse_x<70) { application_open=1; app_control(); }
- if(application_open) { draw_desktop(); application_open=0; prompt(); gfx_mouse_draw(mouse_x,mouse_y,1); }
+ if(application_open) { draw_desktop(); application_open=0; prompt(); }
+ gfx_mouse_draw(mouse_x,mouse_y,1);
 }
 
 
