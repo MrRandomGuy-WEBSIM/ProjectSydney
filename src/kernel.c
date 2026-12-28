@@ -1,0 +1,211 @@
+#include <stddef.h>
+#include <stdint.h>
+
+#define VGA_WIDTH 80
+#define VGA_HEIGHT 25
+#define VGA_MEMORY ((volatile uint16_t*)0xB8000)
+
+enum {
+    BLACK = 0, BLUE = 1, GREEN = 2, CYAN = 3,
+    RED = 4, MAGENTA = 5, BROWN = 6, LIGHT_GREY = 7,
+    DARK_GREY = 8, LIGHT_BLUE = 9, LIGHT_GREEN = 10,
+    LIGHT_CYAN = 11, LIGHT_RED = 12, LIGHT_MAGENTA = 13,
+    YELLOW = 14, WHITE = 15
+};
+
+static size_t cursor_x = 0;
+static size_t cursor_y = 0;
+static uint8_t colour = 0x07;
+
+static inline void outb(uint16_t port, uint8_t value) {
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static inline uint8_t inb(uint16_t port) {
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+static uint8_t make_colour(uint8_t foreground, uint8_t background) {
+    return (uint8_t)(foreground | (background << 4));
+}
+
+static void put_cell(size_t x, size_t y, char c, uint8_t attr) {
+    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);
+}
+
+static void clear_area(size_t y, size_t rows, uint8_t attr) {
+    for (size_t row = y; row < y + rows && row < VGA_HEIGHT; ++row)
+        for (size_t col = 0; col < VGA_WIDTH; ++col)
+            put_cell(col, row, ' ', attr);
+}
+
+static void clear_screen(void) {
+    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));
+    cursor_x = 0;
+    cursor_y = 0;
+}
+
+static void write_at(size_t x, size_t y, const char* text, uint8_t attr) {
+    while (*text && x < VGA_WIDTH) {
+        put_cell(x++, y, *text++, attr);
+    }
+}
+
+static void print(const char* text) {
+    while (*text) {
+        if (*text == '\n') {
+            cursor_x = 0;
+            ++cursor_y;
+        } else {
+            put_cell(cursor_x, cursor_y, *text, colour);
+            if (++cursor_x >= VGA_WIDTH) {
+                cursor_x = 0;
+                ++cursor_y;
+            }
+        }
+        if (cursor_y >= VGA_HEIGHT) cursor_y = VGA_HEIGHT - 1;
+        ++text;
+    }
+}
+
+static int equals(const char* a, const char* b) {
+    while (*a && *b) {
+        char ca = *a, cb = *b;
+        if (ca >= 'a' && ca <= 'z') ca -= 32;
+        if (cb >= 'a' && cb <= 'z') cb -= 32;
+        if (ca != cb) return 0;
+        ++a; ++b;
+    }
+    return *a == 0 && *b == 0;
+}
+
+static void draw_desktop(void) {
+    clear_screen();
+    clear_area(0, 1, make_colour(WHITE, BLUE));
+    write_at(2, 0, "Windows 96", make_colour(WHITE, BLUE));
+    write_at(64, 0, "Project Sydney", make_colour(LIGHT_CYAN, BLUE));
+
+    clear_area(2, 20, make_colour(LIGHT_GREY, BLUE));
+    write_at(3, 3, "[ My Computer ]", make_colour(WHITE, BLUE));
+    write_at(3, 5, "[ Recycle Bin ]", make_colour(WHITE, BLUE));
+    write_at(28, 8, "Welcome to Windows 96", make_colour(WHITE, BLUE));
+    write_at(28, 10, "A Windows 95 + Windows NT 3.5 inspired OS", make_colour(LIGHT_CYAN, BLUE));
+    write_at(28, 12, "Type HELP to see available commands.", make_colour(WHITE, BLUE));
+
+    clear_area(22, 3, make_colour(BLACK, LIGHT_GREY));
+    write_at(1, 23, " Start ", make_colour(WHITE, BLUE));
+    write_at(11, 23, "Windows 96", make_colour(BLACK, LIGHT_GREY));
+    write_at(68, 23, "SYDNEY", make_colour(BLACK, LIGHT_GREY));
+
+    cursor_x = 0;
+    cursor_y = 2;
+    colour = make_colour(WHITE, BLUE);
+}
+
+static void prompt(void) {
+    cursor_x = 0;
+    cursor_y = 21;
+    colour = make_colour(WHITE, BLUE);
+    print("C:\\SYDNEY> ");
+}
+
+static void command_help(void) {
+    print("\n  HELP   - Show this command list");
+    print("\n  VER    - Display Windows 96 version");
+    print("\n  CLS    - Clear the command area");
+    print("\n  DIR    - List the prototype system folders");
+    print("\n  ABOUT  - About Project Sydney");
+    print("\n  REBOOT - Restart the computer");
+}
+
+static void reboot(void) {
+    __asm__ volatile ("cli");
+    while (inb(0x64) & 0x02) { }
+    outb(0x64, 0xFE);
+    for (;;) __asm__ volatile ("hlt");
+}
+
+static void run_command(char* command) {
+    if (equals(command, "")) return;
+    if (equals(command, "HELP")) command_help();
+    else if (equals(command, "VER")) print("\nWindows 96 [Version 4.0.96] - Project Sydney");
+    else if (equals(command, "CLS")) {
+        clear_area(2, 19, make_colour(LIGHT_GREY, BLUE));
+        cursor_y = 3;
+        cursor_x = 0;
+    }
+    else if (equals(command, "DIR")) {
+        print("\n Volume in drive C is SYDNEY");
+        print("\n Directory of C:\\");
+        print("\n");
+        print("\n  [SYSTEM]       <DIR>");
+        print("\n  [WINDOWS]      <DIR>");
+        print("\n  [PROGRAMS]     <DIR>");
+        print("\n  0 files");
+    }
+    else if (equals(command, "ABOUT")) {
+        print("\nWindows 96");
+        print("\nCodename: Project Sydney");
+        print("\nA 32-bit x86 operating system prototype.");
+        print("\nInspired by Windows 95 and Windows NT 3.5.");
+    }
+    else if (equals(command, "REBOOT")) reboot();
+    else print("\nBad command or file name.");
+}
+
+static char read_key(void) {
+    static const char keys[128] = {
+        0, 27, '1','2','3','4','5','6','7','8','9','0','-','=','\b',
+        '\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,
+        'a','s','d','f','g','h','j','k','l',';','\'','`',0,'\\',
+        'z','x','c','v','b','n','m',',','.','/',0,'*',0,' '
+    };
+    if (!(inb(0x64) & 1)) return 0;
+    uint8_t scan = inb(0x60);
+    if (scan & 0x80) return 0;
+    if (scan >= 128) return 0;
+    return keys[scan];
+}
+
+void kernel_main(uint32_t magic, uint32_t multiboot_info) {
+    (void)magic;
+    (void)multiboot_info;
+
+    clear_screen();
+    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLACK));
+    write_at(2, 2, "Microsoft(R) Windows 96", make_colour(WHITE, BLACK));
+    write_at(2, 4, "Project Sydney - x86 System Startup", make_colour(LIGHT_GREY, BLACK));
+    write_at(2, 7, "Starting Windows 96...", make_colour(LIGHT_GREY, BLACK));
+    write_at(2, 9, "Loading protected-mode kernel", make_colour(LIGHT_GREY, BLACK));
+    write_at(2, 11, "Initialising video subsystem", make_colour(LIGHT_GREY, BLACK));
+    write_at(2, 13, "System ready.", make_colour(LIGHT_GREEN, BLACK));
+    for (volatile uint32_t delay = 0; delay < 18000000; ++delay) { }
+
+    draw_desktop();
+    prompt();
+
+    char command[64];
+    size_t length = 0;
+    for (;;) {
+        char key = read_key();
+        if (!key) continue;
+
+        if (key == '\n') {
+            command[length] = 0;
+            run_command(command);
+            length = 0;
+            prompt();
+        } else if (key == '\b') {
+            if (length) {
+                --length;
+                if (cursor_x) --cursor_x;
+                put_cell(cursor_x, cursor_y, ' ', colour);
+            }
+        } else if (key >= 32 && key <= 126 && length < sizeof(command) - 1) {
+            command[length++] = key;
+            print((char[]){key, 0});
+        }
+    }
+}
