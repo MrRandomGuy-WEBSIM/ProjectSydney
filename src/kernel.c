@@ -153,8 +153,16 @@ static void programs_menu(void){
 }
 static char read_key(void){
  static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'',0,0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
+ static int shift;
  if(!(inb(0x64)&1)||(inb(0x64)&0x20))return 0;
- uint8_t sc=inb(0x60);if(sc&0x80||sc>=128)return 0;return keys[sc];
+ uint8_t sc=inb(0x60);
+ if(sc==0x2A||sc==0x36){shift=1;return 0;}
+ if(sc==0xAA||sc==0xB6){shift=0;return 0;}
+ if(sc&0x80||sc>=128)return 0;
+ char key=keys[sc];
+ if(shift&&key>='a'&&key<='z')key=(char)(key-'a'+'A');
+ if(shift&&key=='1')key='!';
+ return key;
 }
 static void program_manager(void);
 static void launch_program(unsigned int n){
