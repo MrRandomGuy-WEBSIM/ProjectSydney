@@ -1,6 +1,7 @@
 .set ALIGN,    1<<0
 .set MEMINFO,  1<<1
-.set FLAGS,    ALIGN | MEMINFO
+.set VIDEO,    1<<2
+.set FLAGS,    ALIGN | MEMINFO | VIDEO
 .set MAGIC,    0x1BADB002
 .set CHECKSUM, -(MAGIC + FLAGS)
 
@@ -9,6 +10,11 @@
 .long MAGIC
 .long FLAGS
 .long CHECKSUM
+/* Request a linear framebuffer; GRUB chooses a supported mode. */
+.long 0
+.long 0
+.long 0
+.long 32
 
 .section .bss
 .align 16
