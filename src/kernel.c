@@ -97,7 +97,7 @@ static void programs_menu(void){
 }
 static char read_key(void){
  static int shift;
- static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'','`',0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
+ static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'','\`',0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
  if(!(inb(0x64)&1)||(inb(0x64)&0x20))return 0;
  uint8_t sc=inb(0x60);
  if(sc==0x2A||sc==0x36){shift=1;return 0;}
@@ -108,8 +108,9 @@ static char read_key(void){
  char k=keys[sc];
  if(shift){
   if(k>='a'&&k<='z')k=(char)(k-'a'+'A');
-  else if(k=='1')k='!';else if(k=='2')k='@';else if(k=='3')k='#';
-  else if(k=='4')k='
+  else if(k=='1')k='!';
+ }
+ return k;
 }
 void app_page(const char*title){
  clear(colour(BLACK,LIGHT_GREY));
