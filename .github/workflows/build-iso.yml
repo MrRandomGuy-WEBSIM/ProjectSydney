@@ -18,7 +18,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools
+          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools dosfstools
 
       - name: Build bootable ISO
         run: make
@@ -27,5 +27,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Windows96-ISO
-          path: build/Windows96.iso
+          path: |
+            build/Windows96.iso
+            build/Windows96-data.img
           if-no-files-found: error
