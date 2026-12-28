@@ -91,7 +91,8 @@ static void dispatch_event(const uint8_t*d,size_t end,size_t*pos,uint8_t*running
  if(*pos>=end)return;
  uint8_t s=d[*pos++];if(s&0x80){if(s<0xF0)*running=s;}else{if(!*running)return;(*pos)--;s=*running;}
  if(s==0xFF){
-  if(*pos>=end)return;uint8_t type=d[(*pos)++];uint32_t n=vlq(d,end,pos);
+  if(*pos>=end)return;
+  uint8_t type=d[(*pos)++];uint32_t n=vlq(d,end,pos);
   if(n>end-*pos)n=(uint32_t)(end-*pos);
   if(type==0x51&&n==3)*tempo=((uint32_t)d[*pos]<<16)|((uint32_t)d[*pos+1]<<8)|d[*pos+2];
   *pos+=n;return;
