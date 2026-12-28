@@ -118,13 +118,6 @@ static void taskbar(void){
 static void desktop(void){
  clear(colour(WHITE,BLUE));
  if(gfx_active())gfx_desktop();
- text(2,1,"Windows 96",colour(WHITE,BLUE));
- text(2,3,"Welcome to Windows 96",colour(WHITE,BLUE));
- text(2,5,"A 32-bit x86 desktop operating system.",colour(LIGHT_CYAN,BLUE));
- text(2,7,"Double-click Program Manager to open it.",colour(LIGHT_CYAN,BLUE));
- text(2,9,"Use the Start button to browse applications.",colour(LIGHT_CYAN,BLUE));
- text(2,11,"Classic Windows NT 3.51-style groups and windows.",colour(LIGHT_CYAN,BLUE));
- text(3,15,"[ Program Manager ]",colour(WHITE,BLUE));
  taskbar();
 }
 static void start_menu(void){
