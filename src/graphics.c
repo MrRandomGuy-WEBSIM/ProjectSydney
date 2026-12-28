@@ -68,11 +68,11 @@ void gfx_desktop(void) {
 }
 void gfx_window_begin(const char *title) {
  if(!active)return;
- origin_x=6;origin_y=3;
+ origin_x=6;origin_y=4;
  rect(54,34,screen_w-108,screen_h-92,rgb(0));
  rect(58,38,screen_w-116,screen_h-100,rgb(7));
  rect(58,38,screen_w-116,28,rgb(1));
- unsigned int x=origin_x,y=origin_y;
+ unsigned int x=origin_x,y=2;
  while(*title&&x<73){for(int r=0;r<7;r++){uint8_t bits=glyph(*title,r);for(int b=0;b<5;b++)if(bits&(1<<(4-b))){pixel(x*10+1+b*2,y*20+4+r*2,rgb(15));pixel(x*10+2+b*2,y*20+4+r*2,rgb(15));}}x++;title++;}
  rect(64,69,screen_w-128,screen_h-165,rgb(7));
 }
