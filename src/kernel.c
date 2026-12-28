@@ -135,13 +135,6 @@ static void draw_desktop(void) {
     colour = make_colour(WHITE, BLUE);
 }
 
-static void prompt(void) {
-    cursor_x = 0;
-    cursor_y = 21;
-    colour = make_colour(WHITE, BLUE);
-    print("C:\\SYDNEY> ");
-}
-
 static void opl3_write(uint16_t reg, uint8_t value) {
     uint16_t address_port = (reg & 0x100) ? 0x38A : 0x388;
     uint16_t data_port = (reg & 0x100) ? 0x38B : 0x389;
