@@ -8,9 +8,9 @@ LDFLAGS := -m elf_i386 -T boot/linker.ld -nostdlib
 BUILD := build
 ISO_ROOT := $(BUILD)/iso
 
-.PHONY: all clean iso
+.PHONY: all clean iso disk
 
-all: iso
+all: iso disk
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -32,6 +32,10 @@ $(BUILD)/fs.o: src/fs.c | $(BUILD)
 
 $(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/apps.o $(BUILD)/graphics.o $(BUILD)/fs.o
 	$(LD) $(LDFLAGS) -o $@ $^
+
+disk: | $(BUILD)
+	truncate -s 32M $(BUILD)/Windows96-data.img
+	mkfs.fat -F 16 $(BUILD)/Windows96-data.img
 
 iso: $(BUILD)/kernel.elf
 	mkdir -p $(ISO_ROOT)/boot/grub
