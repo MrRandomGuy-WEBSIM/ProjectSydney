@@ -9,6 +9,7 @@ static uint8_t attr=0x07;
 static unsigned int cx,cy;
 static int mouse_x=40,mouse_y=12,mouse_left,mouse_ready;
 static uint8_t mouse_packet[3],mouse_cycle;
+static int mouse_accum_x,mouse_accum_y;
 static uint16_t cursor_saved;
 static int cursor_visible;
 
@@ -95,8 +96,12 @@ static int mouse_poll(void){
   else if(mouse_cycle==1){mouse_packet[1]=v;mouse_cycle=2;}
   else{
    mouse_packet[2]=v;mouse_cycle=0;
-   int nx=mouse_x+(int8_t)mouse_packet[1]/2;
-   int ny=mouse_y-(int8_t)mouse_packet[2]/2;
+   mouse_accum_x+=(int8_t)mouse_packet[1];
+   mouse_accum_y+=(int8_t)mouse_packet[2];
+   int move_x=mouse_accum_x/4,move_y=mouse_accum_y/4;
+   mouse_accum_x-=move_x*4;mouse_accum_y-=move_y*4;
+   int nx=mouse_x+move_x;
+   int ny=mouse_y-move_y;
    if(nx<0)nx=0;
    if(nx>=W)nx=W-1;
    if(ny<0)ny=0;
@@ -178,7 +183,7 @@ char app_key(void){
 }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
 void app_mouse_show(void){cursor_draw();}
-int app_mouse_poll(int *x,int *y,int *buttons){ cursor_hide(); int clicked=mouse_poll(); if(x)*x=mouse_x; if(y)*y=mouse_y; if(buttons)*buttons=mouse_left; return clicked; }
+int app_mouse_poll(int *x,int *y,int *buttons){ cursor_hide(); int clicked=mouse_poll(); if(x)*x=mouse_x-6; if(y)*y=mouse_y-4; if(buttons)*buttons=mouse_left; return clicked; }
 int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++){if(mouse_poll())return 1;if(inb(0x64)&1){(void)inb(0x60);return 1;}}return 0;}
 void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
 void app_sound_test(void){}
