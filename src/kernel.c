@@ -27,6 +27,9 @@ static uint8_t mouse_packet[3], mouse_packet_pos;
 static int mouse_left_down;
 static void draw_desktop(void);
 static void prompt(void);
+void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
+void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
+void app_clouds(void); void app_about(void); void app_halloween(void);
 
 static void ps2_wait_write(void) { for(unsigned int i=0;i<100000;i++) if(!(inb(0x64)&2)) return; }
 static void ps2_mouse_command(uint8_t value) { ps2_wait_write(); outb(0x64,0xD4); ps2_wait_write(); outb(0x60,value); }
