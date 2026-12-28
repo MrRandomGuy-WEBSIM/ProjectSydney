@@ -94,6 +94,7 @@ static int starts_with(const char* text, const char* prefix) {
 
 static void draw_desktop(void) {
     clear_screen();
+    gfx_desktop();
     clear_area(0, 1, make_colour(WHITE, BLUE));
     write_at(2, 0, "Windows 96", make_colour(WHITE, BLUE));
     write_at(64, 0, "Project Sydney", make_colour(LIGHT_CYAN, BLUE));
@@ -314,7 +315,8 @@ static char read_key(void) {
 
 void kernel_main(uint32_t magic, uint32_t multiboot_info) {
     (void)magic;
-    (void)multiboot_info;
+    gfx_init(multiboot_info);
+    gfx_init(multiboot_info);
     clear_screen();
     clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLACK));
     write_at(2, 2, "Microsoft(R) Windows 96", make_colour(WHITE, BLACK));
@@ -335,6 +337,7 @@ void kernel_main(uint32_t magic, uint32_t multiboot_info) {
         if (key == '\n') {
             command[length] = 0;
             run_command(command);
+            if (application_open) { draw_desktop(); application_open = 0; }
             length = 0;
             prompt();
         } else if (key == '\b') {
