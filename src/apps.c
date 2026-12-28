@@ -37,10 +37,10 @@ void app_paint(void){
   int inside=(mx>=2&&mx<54&&my>=6&&my<16);
   if(clicked){
    if(my==2){
-    if(mx>=2&&mx<=9)tool=0; else if(mx>=11&&mx<=18)tool=1; else if(mx>=20&&mx<=25)tool=2;
-    else if(mx>=27&&mx<=32){ char out[530];size_t n=0; for(int y=0;y<10;y++){for(int x=0;x<52;x++)out[n++]=canvas[y][x];out[n++]='\n';}
+    if(mx>=3&&mx<=10)tool=0; else if(mx>=13&&mx<=20)tool=1; else if(mx>=23&&mx<=28)tool=2;
+    else if(mx>=31&&mx<=36){ char out[530];size_t n=0; for(int y=0;y<10;y++){for(int x=0;x<52;x++)out[n++]=canvas[y][x];out[n++]='\n';}
      if(fs_write("PAINT.TXT",(const uint8_t*)out,n)){app_print("\nSaved PAINT.TXT");}else{app_print("\nNo writable FAT16 disk found.");}
-    }else if(mx>=34&&mx<=41){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';shades[y][x]=palette[colour_index];app_write(2+(unsigned)x,6+(unsigned)y,'.',0x70);}}
+    }else if(mx>=39&&mx<=45){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=' ';shades[y][x]=palette[colour_index];app_write(2+(unsigned)x,6+(unsigned)y,'.',0x70);}}
    }else if(my==3&&mx>=10&&mx<34){int p=(mx-10)/3;if(p>=0&&p<8)colour_index=p;}
    else if(inside&&tool==2){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]='#';shades[y][x]=palette[colour_index];app_write(2+(unsigned)x,6+(unsigned)y,'#',palette[colour_index]);}}
   }
