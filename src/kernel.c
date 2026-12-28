@@ -151,6 +151,7 @@ static int confirm_action(const char* first_line, const char* second_line) {
     write_at(14, 8, "Windows 96 - System", frame);
     write_at(15, 11, first_line, inside);
     write_at(15, 12, second_line, inside);
+    write_at(15, 13, "Any unsaved changes will be lost.", inside);
     write_at(25, 15, "[ OK ]", make_colour(WHITE, BLUE));
     write_at(42, 15, "[ Cancel ]", make_colour(BLACK, LIGHT_GREY));
 
