@@ -16,9 +16,8 @@ void gfx_cell(unsigned int,unsigned int,char,uint8_t);
 void gfx_window_begin(const char*);
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
-void app_clouds(void); void app_about(void); void app_halloween(void);
+void app_clouds_folder(void); void app_about(void);
 
-static inline void outb(uint16_t p,uint8_t v){__asm__ volatile("outb %0,%1"::"a"(v),"Nd"(p));}
 static inline uint8_t inb(uint16_t p){uint8_t v;__asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p));return v;}
 static uint8_t colour(uint8_t fg,uint8_t bg){return (uint8_t)(fg|(bg<<4));}
 static void cell(unsigned int x,unsigned int y,char c,uint8_t a){
@@ -43,37 +42,58 @@ static void box(unsigned int x,unsigned int y,unsigned int w,unsigned int h,cons
  fill(x,y,w,h,' ',colour(BLACK,LIGHT_GREY));
  fill(x,y,w,1,' ',colour(WHITE,BLUE));
  text(x+2,y,title,colour(WHITE,BLUE));
- for(unsigned int i=0;i<w;i++){cell(x+i,y+h-1,' ',colour(WHITE,DARK_GREY));}
+ for(unsigned int i=0;i<w;i++)cell(x+i,y+h-1,' ',colour(WHITE,DARK_GREY));
+}
+static void taskbar(void){
+ fill(0,23,W,2,' ',colour(BLACK,LIGHT_GREY));
+ fill(1,23,9,1,' ',colour(WHITE,LIGHT_GREY));
+ cell(1,23,' ',colour(WHITE,LIGHT_GREY));
+ text(2,23,"Start",colour(BLACK,LIGHT_GREY));
+ fill(11,23,15,1,' ',colour(BLACK,LIGHT_GREY));
+ text(12,23,"Windows 96",colour(BLACK,LIGHT_GREY));
+ text(68,23,"Ready",colour(BLACK,LIGHT_GREY));
 }
 static void desktop(void){
  clear(colour(WHITE,BLUE));
- fill(0,0,W,1,' ',colour(WHITE,DARK_GREY));
- text(1,0,"Windows 96",colour(WHITE,DARK_GREY));
- text(65,0,"Project Sydney",colour(WHITE,DARK_GREY));
- /* Program Manager-style groups and Windows 95-style desktop/taskbar. */
- text(2,2,"Program Manager",colour(WHITE,BLUE));
- box(2,4,36,9,"Main");
- text(4,6,"[1] Paint",colour(BLACK,LIGHT_GREY));
- text(4,7,"[2] Notepad",colour(BLACK,LIGHT_GREY));
- text(4,8,"[3] File Manager",colour(BLACK,LIGHT_GREY));
- text(4,9,"[4] Control Panel",colour(BLACK,LIGHT_GREY));
- text(4,10,"[5] Clock",colour(BLACK,LIGHT_GREY));
- box(42,4,34,9,"Accessories");
- text(44,6,"[6] Sound Settings",colour(BLACK,LIGHT_GREY));
- text(44,7,"[7] Screen Saver",colour(BLACK,LIGHT_GREY));
- text(44,8,"[8] About Windows 96",colour(BLACK,LIGHT_GREY));
- text(44,10,"[C] Clouds",colour(BLACK,LIGHT_GREY));
- text(44,11,"[H] HelloWeen",colour(BLACK,LIGHT_GREY));
- text(2,15,"Welcome to Windows 96",colour(WHITE,BLUE));
- text(2,17,"A 32-bit x86 desktop operating system.",colour(LIGHT_CYAN,BLUE));
- text(2,18,"Use the numbered shortcuts to open a program.",colour(LIGHT_CYAN,BLUE));
- text(2,20,"Inspired by Windows 95 and Windows NT 3.51.",colour(LIGHT_CYAN,BLUE));
- fill(0,23,W,2,' ',colour(BLACK,LIGHT_GREY));
- fill(1,23,9,1,' ',colour(WHITE,BLUE));
- text(2,23,"Start",colour(WHITE,BLUE));
- text(12,23,"Windows 96",colour(BLACK,LIGHT_GREY));
- text(68,23,"Ready",colour(BLACK,LIGHT_GREY));
- text(1,24,"Select a program with its keyboard shortcut.",colour(BLACK,LIGHT_GREY));
+ text(2,1,"Windows 96",colour(WHITE,BLUE));
+ text(2,3,"Welcome to Windows 96",colour(WHITE,BLUE));
+ text(2,5,"A 32-bit x86 desktop operating system.",colour(LIGHT_CYAN,BLUE));
+ text(2,7,"Press S or select Start to open the Start menu.",colour(LIGHT_CYAN,BLUE));
+ text(2,8,"Program Manager is available under Programs.",colour(LIGHT_CYAN,BLUE));
+ text(2,10,"Classic Windows NT 3.51-style windows and groups.",colour(LIGHT_CYAN,BLUE));
+ text(2,12,"",colour(WHITE,BLUE));
+ taskbar();
+}
+static void start_menu(void){
+ fill(0,8,27,15,' ',colour(BLACK,LIGHT_GREY));
+ fill(0,8,5,15,' ',colour(WHITE,BLUE));
+ text(1,10,"W",colour(WHITE,BLUE));
+ text(1,12,"I",colour(WHITE,BLUE));
+ text(1,14,"N",colour(WHITE,BLUE));
+ text(1,16,"9",colour(WHITE,BLUE));
+ text(1,18,"6",colour(WHITE,BLUE));
+ text(6,9,"Windows 96",colour(WHITE,BLUE));
+ text(7,11,"1  Programs       >",colour(BLACK,LIGHT_GREY));
+ text(7,13,"2  Documents",colour(BLACK,LIGHT_GREY));
+ text(7,14,"3  Settings       >",colour(BLACK,LIGHT_GREY));
+ text(7,16,"4  Find",colour(BLACK,LIGHT_GREY));
+ text(7,17,"5  Help",colour(BLACK,LIGHT_GREY));
+ text(7,19,"6  Run...",colour(BLACK,LIGHT_GREY));
+ fill(6,20,20,1,' ',colour(WHITE,LIGHT_GREY));
+ text(7,21,"7  Shut Down...",colour(BLACK,LIGHT_GREY));
+}
+static void programs_menu(void){
+ fill(26,9,30,13,' ',colour(BLACK,LIGHT_GREY));
+ text(28,10,"Programs",colour(WHITE,BLUE));
+ text(28,12,"1  Program Manager",colour(BLACK,LIGHT_GREY));
+ text(28,13,"2  Paint",colour(BLACK,LIGHT_GREY));
+ text(28,14,"3  Notepad",colour(BLACK,LIGHT_GREY));
+ text(28,15,"4  File Manager",colour(BLACK,LIGHT_GREY));
+ text(28,16,"5  Control Panel",colour(BLACK,LIGHT_GREY));
+ text(28,17,"6  Clock",colour(BLACK,LIGHT_GREY));
+ text(28,18,"7  Sound Settings",colour(BLACK,LIGHT_GREY));
+ text(28,19,"8  Screen Saver",colour(BLACK,LIGHT_GREY));
+ text(28,20,"9  Calculator",colour(BLACK,LIGHT_GREY));
 }
 static char read_key(void){
  static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'','`',0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
@@ -100,18 +120,67 @@ int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++)if(in
 void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
 void app_sound_test(void){}
 
-static void launch(char k){
- switch(k){
- case '1':app_paint();break;case '2':app_notepad();break;case '3':app_files();break;
- case '4':app_control();break;case '5':app_clock();break;case '6':app_sound();break;
- case '7':app_saver();break;case '8':app_about();break;case 'c':case 'C':app_clouds();break;
- case 'h':case 'H':app_halloween();break;case 'q':case 'Q':app_calc("12+4");break;
+static void program_manager(void){
+ clear(colour(BLACK,LIGHT_GREY));
+ fill(0,0,W,1,' ',colour(WHITE,BLUE));
+ text(1,0,"Program Manager",colour(WHITE,BLUE));
+ text(2,2,"File   Options   Window   Help",colour(BLACK,LIGHT_GREY));
+ box(2,4,36,15,"Main");
+ text(4,6,"[1] Control Panel",colour(BLACK,LIGHT_GREY));
+ text(4,8,"[2] File Manager",colour(BLACK,LIGHT_GREY));
+ text(4,10,"[3] About Windows 96",colour(BLACK,LIGHT_GREY));
+ box(42,4,36,15,"Accessories");
+ text(44,6,"[4] Paint",colour(BLACK,LIGHT_GREY));
+ text(44,8,"[5] Notepad",colour(BLACK,LIGHT_GREY));
+ text(44,10,"[6] Clock",colour(BLACK,LIGHT_GREY));
+ text(44,12,"[7] Sound Settings",colour(BLACK,LIGHT_GREY));
+ text(44,14,"[8] Screen Saver",colour(BLACK,LIGHT_GREY));
+ text(44,16,"[9] Calculator",colour(BLACK,LIGHT_GREY));
+ text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));
+ taskbar();
+ for(;;){
+  char k=read_key();
+  if(k==27)return;
+  switch(k){
+   case '1':app_control();break;case '2':app_files();break;case '3':app_about();break;
+   case '4':app_paint();break;case '5':app_notepad();break;case '6':app_clock();break;
+   case '7':app_sound();break;case '8':app_saver();break;case '9':app_calc("12+4");break;
+   default:continue;
+  }
+  clear(colour(BLACK,LIGHT_GREY));
+  fill(0,0,W,1,' ',colour(WHITE,BLUE));text(1,0,"Program Manager",colour(WHITE,BLUE));
+  text(2,2,"File   Options   Window   Help",colour(BLACK,LIGHT_GREY));
+  box(2,4,36,15,"Main");text(4,6,"[1] Control Panel",colour(BLACK,LIGHT_GREY));text(4,8,"[2] File Manager",colour(BLACK,LIGHT_GREY));text(4,10,"[3] About Windows 96",colour(BLACK,LIGHT_GREY));
+  box(42,4,36,15,"Accessories");text(44,6,"[4] Paint",colour(BLACK,LIGHT_GREY));text(44,8,"[5] Notepad",colour(BLACK,LIGHT_GREY));text(44,10,"[6] Clock",colour(BLACK,LIGHT_GREY));text(44,12,"[7] Sound Settings",colour(BLACK,LIGHT_GREY));text(44,14,"[8] Screen Saver",colour(BLACK,LIGHT_GREY));text(44,16,"[9] Calculator",colour(BLACK,LIGHT_GREY));
+  text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));taskbar();
  }
+}
+static void launch_program(char k){
+ switch(k){
+ case '1':program_manager();break;case '2':app_paint();break;case '3':app_notepad();break;
+ case '4':app_files();break;case '5':app_control();break;case '6':app_clock();break;
+ case '7':app_sound();break;case '8':app_saver();break;case '9':app_calc("12+4");break;
+ }
+}
+static void handle_start(void){
+ start_menu();
+ char k=app_key();
+ if(k=='1'){
+  start_menu();programs_menu();k=app_key();launch_program(k);
+ }else if(k=='2')app_files();
+ else if(k=='3')app_control();
+ else if(k=='5')app_about();
+ else if(k=='6')app_calc("12+4");
+ else if(k=='7'){clear(colour(WHITE,BLUE));text(2,2,"It is now safe to turn off your computer.",colour(BLACK,LIGHT_GREY));for(;;)__asm__ volatile("hlt");}
 }
 void kernel_main(uint32_t magic,uint32_t mbi){
  (void)mbi;
  if(magic!=0x2BADB002){clear(colour(WHITE,RED));text(2,2,"BOOT ERROR: INVALID MULTIBOOT HANDOFF",colour(WHITE,RED));for(;;)__asm__ volatile("hlt");}
  (void)fs_init();
  desktop();
- for(;;){char k=read_key();if(k) {launch(k);desktop();}}
+ for(;;){
+  char k=read_key();
+  if(k=='s'||k=='S'){handle_start();desktop();}
+  else if(k=='n'||k=='N'){app_clouds_folder();desktop();}
+ }
 }
