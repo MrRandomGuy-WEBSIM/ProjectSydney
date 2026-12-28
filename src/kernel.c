@@ -55,12 +55,16 @@ static int ps2_wait_read(void){for(int i=0;i<100000;i++)if(inb(0x64)&1)return 1;
 static void mouse_write(uint8_t v){if(!ps2_wait_write())return;outb(0x64,0xD4);if(!ps2_wait_write())return;outb(0x60,v);}
 static uint8_t mouse_read(void){if(!ps2_wait_read())return 0;return inb(0x60);}
 static void mouse_init(void){
- if(!ps2_wait_write())return;outb(0x64,0xA8);
- if(!ps2_wait_write())return;outb(0x64,0x20);
+ if(!ps2_wait_write())return;
+ outb(0x64,0xA8);
+ if(!ps2_wait_write())return;
+ outb(0x64,0x20);
  uint8_t status=mouse_read();
  status|=2;status&=(uint8_t)~0x20;
- if(!ps2_wait_write())return;outb(0x64,0x60);
- if(!ps2_wait_write())return;outb(0x60,status);
+ if(!ps2_wait_write())return;
+ outb(0x64,0x60);
+ if(!ps2_wait_write())return;
+ outb(0x60,status);
  mouse_write(0xF6);(void)mouse_read();
  mouse_write(0xF4);(void)mouse_read();
  mouse_ready=1;
@@ -86,7 +90,10 @@ static int mouse_poll(void){
    mouse_packet[2]=v;mouse_cycle=0;
    int nx=mouse_x+(int8_t)mouse_packet[1]/2;
    int ny=mouse_y-(int8_t)mouse_packet[2]/2;
-   if(nx<0)nx=0;if(nx>=W)nx=W-1;if(ny<0)ny=0;if(ny>=H)ny=H-1;
+   if(nx<0)nx=0;
+   if(nx>=W)nx=W-1;
+   if(ny<0)ny=0;
+   if(ny>=H)ny=H-1;
    int old_left=mouse_left;
    mouse_left=(mouse_packet[0]&1)!=0;
    if(nx!=mouse_x||ny!=mouse_y){cursor_hide();mouse_x=nx;mouse_y=ny;}
@@ -94,12 +101,6 @@ static int mouse_poll(void){
   }
  }
  return clicked;
-}
-static int mouse_click_wait(void){
- for(;;){if(mouse_poll())return 1;char k=0;
-  if(inb(0x64)&1){uint8_t s=inb(0x64);if(!(s&0x20))k=(char)s;}
-  if(k==27)return 0;
- }
 }
 static void taskbar(void){
  fill(0,23,W,2,' ',colour(BLACK,LIGHT_GREY));
