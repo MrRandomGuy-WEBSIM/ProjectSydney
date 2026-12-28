@@ -66,7 +66,8 @@ void app_calc(const char *s) {
  app_page("Sydney Calculator");
  while(*s==' ')s++;
  int ok=1,a=read_number(&s,&ok); char op=*s++; int b=read_number(&s,&ok);
- while(*s==' ')s++; if(*s)ok=0;
+ while(*s==' ') { s++; }
+ if(*s) ok=0;
  if(!ok) app_print("Usage: CALC 12+4 (integer arithmetic)");
  else {
   int result=0;
@@ -76,7 +77,8 @@ void app_calc(const char *s) {
    char digits[16]; unsigned int n=0; unsigned int v;
    if(result<0){digits[n++]='-';v=(unsigned int)(-(result+1))+1;}else v=(unsigned int)result;
    char rev[12];unsigned int r=0;do{rev[r++]=(char)('0'+v%10);v/=10;}while(v&&r<11);
-   while(r)digits[n++]=rev[--r];digits[n]=0;app_print("Result: ");app_print(digits);
+   while(r) { digits[n++]=rev[--r]; }
+   digits[n]=0; app_print("Result: "); app_print(digits);
   }
  }
  app_pause();
