@@ -277,7 +277,9 @@ static void run_command(char* command) {
         print("\n  [PROGRAMS]     <DIR>");
         print("\n  0 files");
     }
-    else if (equals(command, "ABOUT")) {
+    else if (equals(command, "ABOUT")) app_about();
+    /* Legacy ABOUT body retained below for source compatibility. */
+    else if (equals(command, "ABOUT-LEGACY")) {
         print("\nWindows 96");
         print("\nCodename: Project Sydney");
         print("\nA 32-bit x86 operating system prototype.");
