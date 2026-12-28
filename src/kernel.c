@@ -120,6 +120,8 @@ static void reboot(void) {
     for (;;) __asm__ volatile ("hlt");
 }
 
+static char read_key(void);
+
 static int confirm_reboot(void) {
     const uint8_t frame = make_colour(WHITE, BLUE);
     const uint8_t inside = make_colour(BLACK, LIGHT_GREY);
