@@ -243,7 +243,7 @@ static void request_shutdown(void) {
 }
 
 static char app_wait_key(void) { char key=0; while(!key) key=read_key(); return key; }
-void app_page(const char* title) { clear_screen(); colour=make_colour(WHITE,BLUE); print("Windows 96 - "); print(title); print("\n"); for(int i=0;i<78;i++) print("="); print("\n\n"); colour=make_colour(BLACK,LIGHT_GREY); }
+void app_page(const char* title) { clear_screen(); gfx_window_begin(title); colour=make_colour(WHITE,BLUE); print("Windows 96 - "); print(title); print("\n"); for(int i=0;i<78;i++) print("="); print("\n\n"); colour=make_colour(BLACK,LIGHT_GREY); }
 void app_print(const char* text) { colour=make_colour(BLACK,LIGHT_GREY); print(text); }
 char app_key(void) { return app_wait_key(); }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char attr) { put_cell(x,y,c,attr); }
@@ -315,7 +315,6 @@ static char read_key(void) {
 
 void kernel_main(uint32_t magic, uint32_t multiboot_info) {
     (void)magic;
-    gfx_init(multiboot_info);
     gfx_init(multiboot_info);
     clear_screen();
     clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLACK));
