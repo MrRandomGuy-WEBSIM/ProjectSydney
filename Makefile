@@ -1,0 +1,34 @@
+CC := gcc
+AS := gcc
+LD := ld
+CFLAGS := -m32 -std=gnu11 -O2 -ffreestanding -fno-pie -fno-stack-protector -fno-builtin -Wall -Wextra -Werror -mno-mmx -mno-sse
+ASFLAGS := -m32 -ffreestanding -fno-pie
+LDFLAGS := -m elf_i386 -T boot/linker.ld -nostdlib
+
+BUILD := build
+ISO_ROOT := $(BUILD)/iso
+
+.PHONY: all clean iso
+
+all: iso
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BUILD)/boot.o: boot/boot.S | $(BUILD)
+	$(AS) $(ASFLAGS) -c $< -o $@
+
+$(BUILD)/kernel.o: src/kernel.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o
+	$(LD) $(LDFLAGS) -o $@ $^
+
+iso: $(BUILD)/kernel.elf
+	mkdir -p $(ISO_ROOT)/boot/grub
+	cp $(BUILD)/kernel.elf $(ISO_ROOT)/boot/kernel.elf
+	cp boot/grub.cfg $(ISO_ROOT)/boot/grub/grub.cfg
+	grub-mkrescue -o $(BUILD)/Windows96.iso $(ISO_ROOT)
+
+clean:
+	rm -rf $(BUILD)
