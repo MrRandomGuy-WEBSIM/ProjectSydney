@@ -40,7 +40,7 @@ void app_paint(void){
   int clicked=app_mouse_poll(&mx,&my,&buttons);
   int inside=(mx>=2&&mx<54&&my>=7&&my<17);
   if(clicked){
-   if(my==3){
+   if(my==2){
     if(mx>=2&&mx<=9)tool=0;
     else if(mx>=11&&mx<=18)tool=1;
     else if(mx>=20&&mx<=25)tool=2;
@@ -52,7 +52,7 @@ void app_paint(void){
     }else if(mx>=34&&mx<=40){
      for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]=0;app_write(2+(unsigned)x,7+(unsigned)y,' ',palette[0]);}
     }
-   }else if(my==4&&mx>=10&&mx<34){
+   }else if(my==3&&mx>=10&&mx<34){
     int p=(mx-10)/3;if(p>=0&&p<8)colour_index=p;
    }
    if(inside&&tool==2){
