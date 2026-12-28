@@ -240,7 +240,7 @@ void kernel_main(uint32_t magic,uint32_t mbi){
   if(mouse_poll()){
    int x=mouse_x,y=mouse_y;
    if(y>=23&&x<11){handle_start();desktop();}
-   else if(x>=3&&x<23&&y>=14&&y<=16){program_manager();desktop();}
+   else if(x>=2&&x<34&&y>=11&&y<=16){program_manager();desktop();}
   }
   if(read_key()=='n'){app_clouds_folder();desktop();}
   cursor_draw();
