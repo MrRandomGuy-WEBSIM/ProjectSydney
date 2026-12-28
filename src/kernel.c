@@ -4,10 +4,13 @@
 #define W 80
 #define H 25
 #define VGA ((volatile uint16_t*)0xB8000)
-
 enum { BLACK=0, BLUE=1, GREEN=2, CYAN=3, RED=4, MAGENTA=5, BROWN=6, LIGHT_GREY=7, DARK_GREY=8, LIGHT_BLUE=9, LIGHT_GREEN=10, LIGHT_CYAN=11, LIGHT_RED=12, LIGHT_MAGENTA=13, YELLOW=14, WHITE=15 };
 static uint8_t attr=0x07;
 static unsigned int cx,cy;
+static int mouse_x=40,mouse_y=12,mouse_left,mouse_ready;
+static uint8_t mouse_packet[3],mouse_cycle;
+static uint16_t cursor_saved;
+static int cursor_visible;
 
 int fs_init(void);
 void gfx_init(uint32_t);
@@ -19,6 +22,7 @@ void app_clock(void); void app_calc(const char*); void app_sound(void); void app
 void app_clouds_folder(void); void app_about(void);
 
 static inline uint8_t inb(uint16_t p){uint8_t v;__asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p));return v;}
+static inline void outb(uint16_t p,uint8_t v){__asm__ volatile("outb %0,%1"::"a"(v),"Nd"(p));}
 static uint8_t colour(uint8_t fg,uint8_t bg){return (uint8_t)(fg|(bg<<4));}
 static void cell(unsigned int x,unsigned int y,char c,uint8_t a){
  if(x>=W||y>=H)return;
@@ -29,7 +33,7 @@ static void fill(unsigned int x,unsigned int y,unsigned int w,unsigned int h,cha
  for(unsigned int yy=y;yy<y+h&&yy<H;yy++)for(unsigned int xx=x;xx<x+w&&xx<W;xx++)cell(xx,yy,c,a);
 }
 static void text(unsigned int x,unsigned int y,const char*s,uint8_t a){while(*s&&x<W)cell(x++,y,*s++,a);}
-static void clear(uint8_t a){fill(0,0,W,H,' ',a);cx=cy=0;attr=a;gfx_clear();}
+static void clear(uint8_t a){cursor_visible=0;fill(0,0,W,H,' ',a);cx=cy=0;attr=a;gfx_clear();}
 static void print(const char*s){
  while(*s){
   if(*s=='\n'){cx=0;cy++;}
@@ -44,10 +48,62 @@ static void box(unsigned int x,unsigned int y,unsigned int w,unsigned int h,cons
  text(x+2,y,title,colour(WHITE,BLUE));
  for(unsigned int i=0;i<w;i++)cell(x+i,y+h-1,' ',colour(WHITE,DARK_GREY));
 }
+
+/* Polling PS/2 auxiliary-port mouse driver. */
+static int ps2_wait_write(void){for(int i=0;i<100000;i++)if(!(inb(0x64)&2))return 1;return 0;}
+static int ps2_wait_read(void){for(int i=0;i<100000;i++)if(inb(0x64)&1)return 1;return 0;}
+static void mouse_write(uint8_t v){if(!ps2_wait_write())return;outb(0x64,0xD4);if(!ps2_wait_write())return;outb(0x60,v);}
+static uint8_t mouse_read(void){if(!ps2_wait_read())return 0;return inb(0x60);}
+static void mouse_init(void){
+ if(!ps2_wait_write())return;outb(0x64,0xA8);
+ if(!ps2_wait_write())return;outb(0x64,0x20);
+ uint8_t status=mouse_read();
+ status|=2;status&=(uint8_t)~0x20;
+ if(!ps2_wait_write())return;outb(0x64,0x60);
+ if(!ps2_wait_write())return;outb(0x60,status);
+ mouse_write(0xF6);(void)mouse_read();
+ mouse_write(0xF4);(void)mouse_read();
+ mouse_ready=1;
+}
+static void cursor_hide(void){
+ if(cursor_visible){VGA[mouse_y*W+mouse_x]=cursor_saved;cursor_visible=0;}
+}
+static void cursor_draw(void){
+ if(!mouse_ready)return;
+ cursor_saved=VGA[mouse_y*W+mouse_x];
+ uint8_t a=(uint8_t)(cursor_saved>>8);
+ VGA[mouse_y*W+mouse_x]=(uint16_t)0xDB|((uint16_t)((a&0x0F)<<4|(a>>4))<<8);
+ cursor_visible=1;
+}
+static int mouse_poll(void){
+ if(!mouse_ready)return 0;
+ int clicked=0;
+ while((inb(0x64)&1)&&(inb(0x64)&0x20)){
+  uint8_t v=inb(0x60);
+  if(mouse_cycle==0){if(!(v&8))continue;mouse_packet[0]=v;mouse_cycle=1;}
+  else if(mouse_cycle==1){mouse_packet[1]=v;mouse_cycle=2;}
+  else{
+   mouse_packet[2]=v;mouse_cycle=0;
+   int nx=mouse_x+(int8_t)mouse_packet[1]/2;
+   int ny=mouse_y-(int8_t)mouse_packet[2]/2;
+   if(nx<0)nx=0;if(nx>=W)nx=W-1;if(ny<0)ny=0;if(ny>=H)ny=H-1;
+   int old_left=mouse_left;
+   mouse_left=(mouse_packet[0]&1)!=0;
+   if(nx!=mouse_x||ny!=mouse_y){cursor_hide();mouse_x=nx;mouse_y=ny;}
+   if(mouse_left&&!old_left)clicked=1;
+  }
+ }
+ return clicked;
+}
+static int mouse_click_wait(void){
+ for(;;){if(mouse_poll())return 1;char k=0;
+  if(inb(0x64)&1){uint8_t s=inb(0x64);if(!(s&0x20))k=(char)s;}
+  if(k==27)return 0;
+ }
+}
 static void taskbar(void){
  fill(0,23,W,2,' ',colour(BLACK,LIGHT_GREY));
  fill(1,23,9,1,' ',colour(WHITE,LIGHT_GREY));
- cell(1,23,' ',colour(WHITE,LIGHT_GREY));
  text(2,23,"Start",colour(BLACK,LIGHT_GREY));
  fill(11,23,15,1,' ',colour(BLACK,LIGHT_GREY));
  text(12,23,"Windows 96",colour(BLACK,LIGHT_GREY));
@@ -58,220 +114,126 @@ static void desktop(void){
  text(2,1,"Windows 96",colour(WHITE,BLUE));
  text(2,3,"Welcome to Windows 96",colour(WHITE,BLUE));
  text(2,5,"A 32-bit x86 desktop operating system.",colour(LIGHT_CYAN,BLUE));
- text(2,7,"Press S or select Start to open the Start menu.",colour(LIGHT_CYAN,BLUE));
- text(2,8,"Program Manager is available under Programs.",colour(LIGHT_CYAN,BLUE));
- text(2,10,"Classic Windows NT 3.51-style windows and groups.",colour(LIGHT_CYAN,BLUE));
- text(2,12,"",colour(WHITE,BLUE));
+ text(2,7,"Double-click Program Manager to open it.",colour(LIGHT_CYAN,BLUE));
+ text(2,9,"Use the Start button to browse applications.",colour(LIGHT_CYAN,BLUE));
+ text(2,11,"Classic Windows NT 3.51-style groups and windows.",colour(LIGHT_CYAN,BLUE));
+ text(3,15,"[ Program Manager ]",colour(WHITE,BLUE));
  taskbar();
 }
 static void start_menu(void){
  fill(0,8,27,15,' ',colour(BLACK,LIGHT_GREY));
  fill(0,8,5,15,' ',colour(WHITE,BLUE));
- text(1,10,"W",colour(WHITE,BLUE));
- text(1,12,"I",colour(WHITE,BLUE));
- text(1,14,"N",colour(WHITE,BLUE));
- text(1,16,"9",colour(WHITE,BLUE));
- text(1,18,"6",colour(WHITE,BLUE));
+ text(1,10,"W",colour(WHITE,BLUE));text(1,12,"I",colour(WHITE,BLUE));
+ text(1,14,"N",colour(WHITE,BLUE));text(1,16,"9",colour(WHITE,BLUE));text(1,18,"6",colour(WHITE,BLUE));
  text(6,9,"Windows 96",colour(WHITE,BLUE));
- text(7,11,"1  Programs       >",colour(BLACK,LIGHT_GREY));
- text(7,13,"2  Documents",colour(BLACK,LIGHT_GREY));
- text(7,14,"3  Settings       >",colour(BLACK,LIGHT_GREY));
- text(7,16,"4  Find",colour(BLACK,LIGHT_GREY));
- text(7,17,"5  Help",colour(BLACK,LIGHT_GREY));
- text(7,19,"6  Run...",colour(BLACK,LIGHT_GREY));
+ text(7,11,"Programs       >",colour(BLACK,LIGHT_GREY));
+ text(7,13,"Documents",colour(BLACK,LIGHT_GREY));
+ text(7,14,"Settings       >",colour(BLACK,LIGHT_GREY));
+ text(7,16,"Find",colour(BLACK,LIGHT_GREY));text(7,17,"Help",colour(BLACK,LIGHT_GREY));
+ text(7,19,"Run...",colour(BLACK,LIGHT_GREY));
  fill(6,20,20,1,' ',colour(WHITE,LIGHT_GREY));
- text(7,21,"7  Shut Down...",colour(BLACK,LIGHT_GREY));
+ text(7,21,"Shut Down...",colour(BLACK,LIGHT_GREY));
 }
 static void programs_menu(void){
  fill(26,9,30,13,' ',colour(BLACK,LIGHT_GREY));
  text(28,10,"Programs",colour(WHITE,BLUE));
- text(28,12,"1  Program Manager",colour(BLACK,LIGHT_GREY));
- text(28,13,"2  Paint",colour(BLACK,LIGHT_GREY));
- text(28,14,"3  Notepad",colour(BLACK,LIGHT_GREY));
- text(28,15,"4  File Manager",colour(BLACK,LIGHT_GREY));
- text(28,16,"5  Control Panel",colour(BLACK,LIGHT_GREY));
- text(28,17,"6  Clock",colour(BLACK,LIGHT_GREY));
- text(28,18,"7  Sound Settings",colour(BLACK,LIGHT_GREY));
- text(28,19,"8  Screen Saver",colour(BLACK,LIGHT_GREY));
- text(28,20,"9  Calculator",colour(BLACK,LIGHT_GREY));
+ text(28,12,"Program Manager",colour(BLACK,LIGHT_GREY));
+ text(28,13,"Paint",colour(BLACK,LIGHT_GREY));text(28,14,"Notepad",colour(BLACK,LIGHT_GREY));
+ text(28,15,"File Manager",colour(BLACK,LIGHT_GREY));text(28,16,"Control Panel",colour(BLACK,LIGHT_GREY));
+ text(28,17,"Clock",colour(BLACK,LIGHT_GREY));text(28,18,"Sound Settings",colour(BLACK,LIGHT_GREY));
+ text(28,19,"Screen Saver",colour(BLACK,LIGHT_GREY));text(28,20,"Calculator",colour(BLACK,LIGHT_GREY));
 }
 static char read_key(void){
- static int shift;
  static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'',0,0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
  if(!(inb(0x64)&1)||(inb(0x64)&0x20))return 0;
- uint8_t sc=inb(0x60);
- if(sc==0x2A||sc==0x36){shift=1;return 0;}
- if(sc==0xAA||sc==0xB6){shift=0;return 0;}
- if(sc&0x80||sc>=128)return 0;
- if(sc==0x3C)return 2;
- if(sc==0x3D)return 3;
- char k=keys[sc];
- if(shift){
-  if(k>='a'&&k<='z')k=(char)(k-'a'+'A');
-  else if(k=='1')k='!';
+ uint8_t sc=inb(0x60);if(sc&0x80||sc>=128)return 0;return keys[sc];
+}
+static void launch_program(unsigned int n){
+ switch(n){
+ case 1:program_manager();break;case 2:app_paint();break;case 3:app_notepad();break;
+ case 4:app_files();break;case 5:app_control();break;case 6:app_clock();break;
+ case 7:app_sound();break;case 8:app_saver();break;case 9:app_calc("12+4");break;
  }
- return k;
 }
 void app_page(const char*title){
- clear(colour(BLACK,LIGHT_GREY));
- fill(0,0,W,1,' ',colour(WHITE,BLUE));
- text(1,0,title,colour(WHITE,BLUE));
- text(76,0,"[X]",colour(WHITE,RED));
- fill(0,24,W,1,' ',colour(BLACK,LIGHT_GREY));
- text(1,24,"Windows 96",colour(BLACK,LIGHT_GREY));
- cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);
- gfx_window_begin(title);
+ clear(colour(BLACK,LIGHT_GREY));fill(0,0,W,1,' ',colour(WHITE,BLUE));
+ text(1,0,title,colour(WHITE,BLUE));text(76,0,"[X]",colour(WHITE,RED));
+ fill(0,24,W,1,' ',colour(BLACK,LIGHT_GREY));text(1,24,"Windows 96",colour(BLACK,LIGHT_GREY));
+ cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);gfx_window_begin(title);
 }
 void app_print(const char*s){attr=colour(BLACK,LIGHT_GREY);print(s);}
-char app_key(void){for(;;){char k=read_key();if(k)return k;}}
+char app_key(void){
+ for(;;){
+  if(mouse_poll()&&mouse_y==0&&mouse_x>=75)return 27;
+  char k=read_key();if(k)return k;
+ }
+}
 void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
-int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++)if(inb(0x64)&1){(void)inb(0x60);return 1;}return 0;}
+int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++){if(mouse_poll())return 1;if(inb(0x64)&1){(void)inb(0x60);return 1;}}return 0;}
 void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
 void app_sound_test(void){}
 
-static void program_manager(void){
- clear(colour(BLACK,LIGHT_GREY));
- fill(0,0,W,1,' ',colour(WHITE,BLUE));
+static void program_manager_draw(void){
+ clear(colour(BLACK,LIGHT_GREY));fill(0,0,W,1,' ',colour(WHITE,BLUE));
  text(1,0,"Program Manager",colour(WHITE,BLUE));
  text(2,2,"File   Options   Window   Help",colour(BLACK,LIGHT_GREY));
- box(2,4,36,15,"Main");
- text(4,6,"[1] Control Panel",colour(BLACK,LIGHT_GREY));
- text(4,8,"[2] File Manager",colour(BLACK,LIGHT_GREY));
- text(4,10,"[3] About Windows 96",colour(BLACK,LIGHT_GREY));
- box(42,4,36,15,"Accessories");
- text(44,6,"[4] Paint",colour(BLACK,LIGHT_GREY));
- text(44,8,"[5] Notepad",colour(BLACK,LIGHT_GREY));
- text(44,10,"[6] Clock",colour(BLACK,LIGHT_GREY));
- text(44,12,"[7] Sound Settings",colour(BLACK,LIGHT_GREY));
- text(44,14,"[8] Screen Saver",colour(BLACK,LIGHT_GREY));
- text(44,16,"[9] Calculator",colour(BLACK,LIGHT_GREY));
- text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));
- taskbar();
+ box(2,4,36,15,"Main");text(4,6,"Control Panel",colour(BLACK,LIGHT_GREY));
+ text(4,8,"File Manager",colour(BLACK,LIGHT_GREY));text(4,10,"About Windows 96",colour(BLACK,LIGHT_GREY));
+ box(42,4,36,15,"Accessories");text(44,6,"Paint",colour(BLACK,LIGHT_GREY));
+ text(44,8,"Notepad",colour(BLACK,LIGHT_GREY));text(44,10,"Clock",colour(BLACK,LIGHT_GREY));
+ text(44,12,"Sound Settings",colour(BLACK,LIGHT_GREY));text(44,14,"Screen Saver",colour(BLACK,LIGHT_GREY));
+ text(44,16,"Calculator",colour(BLACK,LIGHT_GREY));text(2,21,"Click a program to open it. Click [X] to close.",colour(BLACK,LIGHT_GREY));taskbar();
+}
+static void program_manager(void){
  for(;;){
-  char k=read_key();
-  if(k==27)return;
-  switch(k){
-   case '1':app_control();break;case '2':app_files();break;case '3':app_about();break;
-   case '4':app_paint();break;case '5':app_notepad();break;case '6':app_clock();break;
-   case '7':app_sound();break;case '8':app_saver();break;case '9':app_calc("12+4");break;
-   default:continue;
+  program_manager_draw();
+  for(;;){
+   if(mouse_poll()){
+    int x=mouse_x,y=mouse_y;
+    if(y>=23&&x<10)return;
+    if(x>=4&&x<34&&y==6){app_control();break;}
+    if(x>=4&&x<34&&y==8){app_files();break;}
+    if(x>=4&&x<34&&y==10){app_about();break;}
+    if(x>=44&&x<75&&y==6){app_paint();break;}
+    if(x>=44&&x<75&&y==8){app_notepad();break;}
+    if(x>=44&&x<75&&y==10){app_clock();break;}
+    if(x>=44&&x<75&&y==12){app_sound();break;}
+    if(x>=44&&x<75&&y==14){app_saver();break;}
+    if(x>=44&&x<75&&y==16){app_calc("12+4");break;}
+   }
+   if(read_key()==27)return;
   }
-  clear(colour(BLACK,LIGHT_GREY));
-  fill(0,0,W,1,' ',colour(WHITE,BLUE));text(1,0,"Program Manager",colour(WHITE,BLUE));
-  text(2,2,"File   Options   Window   Help",colour(BLACK,LIGHT_GREY));
-  box(2,4,36,15,"Main");text(4,6,"[1] Control Panel",colour(BLACK,LIGHT_GREY));text(4,8,"[2] File Manager",colour(BLACK,LIGHT_GREY));text(4,10,"[3] About Windows 96",colour(BLACK,LIGHT_GREY));
-  box(42,4,36,15,"Accessories");text(44,6,"[4] Paint",colour(BLACK,LIGHT_GREY));text(44,8,"[5] Notepad",colour(BLACK,LIGHT_GREY));text(44,10,"[6] Clock",colour(BLACK,LIGHT_GREY));text(44,12,"[7] Sound Settings",colour(BLACK,LIGHT_GREY));text(44,14,"[8] Screen Saver",colour(BLACK,LIGHT_GREY));text(44,16,"[9] Calculator",colour(BLACK,LIGHT_GREY));
-  text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));taskbar();
  }
 }
 static void handle_start(void){
- start_menu();
- char k=app_key();
- if(k=='1'){
-  start_menu();programs_menu();k=app_key();launch_program(k);
- }else if(k=='2')app_files();
- else if(k=='3')app_control();
- else if(k=='5')app_about();
- else if(k=='6')app_calc("12+4");
- else if(k=='7'){clear(colour(WHITE,BLUE));text(2,2,"It is now safe to turn off your computer.",colour(BLACK,LIGHT_GREY));for(;;)__asm__ volatile("hlt");}
+ start_menu();int submenu=0;
+ for(;;){
+  if(mouse_poll()){
+   int x=mouse_x,y=mouse_y;
+   if(y>=23&&x<10)return;
+   if(x>=7&&x<27&&y==11){programs_menu();submenu=1;continue;}
+   if(submenu&&x>=28&&x<56&&y>=12&&y<=20){launch_program((unsigned)(y-11));return;}
+   if(x>=7&&x<27&&y==13){app_files();return;}
+   if(x>=7&&x<27&&y==14){app_control();return;}
+   if(x>=7&&x<27&&y==17){app_about();return;}
+   if(x>=7&&x<27&&y==19){app_calc("12+4");return;}
+   if(x>=7&&x<27&&y==21){clear(colour(WHITE,BLUE));text(2,2,"It is now safe to turn off your computer.",colour(BLACK,LIGHT_GREY));for(;;)__asm__ volatile("hlt");}
+   if(x>=0&&x<6&&y>=8&&y<=22)return;
+  }
+  if(read_key()==27)return;
+ }
 }
 void kernel_main(uint32_t magic,uint32_t mbi){
  (void)mbi;
  if(magic!=0x2BADB002){clear(colour(WHITE,RED));text(2,2,"BOOT ERROR: INVALID MULTIBOOT HANDOFF",colour(WHITE,RED));for(;;)__asm__ volatile("hlt");}
- (void)fs_init();
- desktop();
+ (void)fs_init();mouse_init();desktop();
  for(;;){
-  char k=read_key();
-  if(k=='s'||k=='S'){handle_start();desktop();}
-  else if(k=='n'||k=='N'){app_clouds_folder();desktop();}
- }
-}
-;else if(k=='5')k='%';else if(k=='6')k='^';
-  else if(k=='7')k='&';else if(k=='8')k='*';else if(k=='9')k='(';else if(k=='0')k=')';
-  else if(k=='-')k='_';else if(k=='=')k='+';else if(k=='[')k='{';else if(k==']')k='}';
-  else if(k==';')k=':';else if(k=='\\'')k='"';else if(k=='`')k='~';
-  else if(k=='\\\\')k='|';else if(k==',')k='<';else if(k=='.')k='>';else if(k=='/')k='?';
- }
- return k;
-}
-void app_page(const char*title){
- clear(colour(BLACK,LIGHT_GREY));
- fill(0,0,W,1,' ',colour(WHITE,BLUE));
- text(1,0,title,colour(WHITE,BLUE));
- text(76,0,"[X]",colour(WHITE,RED));
- fill(0,24,W,1,' ',colour(BLACK,LIGHT_GREY));
- text(1,24,"Windows 96",colour(BLACK,LIGHT_GREY));
- cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);
- gfx_window_begin(title);
-}
-void app_print(const char*s){attr=colour(BLACK,LIGHT_GREY);print(s);}
-char app_key(void){for(;;){char k=read_key();if(k)return k;}}
-void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
-int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++)if(inb(0x64)&1){(void)inb(0x60);return 1;}return 0;}
-void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
-void app_sound_test(void){}
-
-static void program_manager(void){
- clear(colour(BLACK,LIGHT_GREY));
- fill(0,0,W,1,' ',colour(WHITE,BLUE));
- text(1,0,"Program Manager",colour(WHITE,BLUE));
- text(2,2,"File   Options   Window   Help",colour(BLACK,LIGHT_GREY));
- box(2,4,36,15,"Main");
- text(4,6,"[1] Control Panel",colour(BLACK,LIGHT_GREY));
- text(4,8,"[2] File Manager",colour(BLACK,LIGHT_GREY));
- text(4,10,"[3] About Windows 96",colour(BLACK,LIGHT_GREY));
- box(42,4,36,15,"Accessories");
- text(44,6,"[4] Paint",colour(BLACK,LIGHT_GREY));
- text(44,8,"[5] Notepad",colour(BLACK,LIGHT_GREY));
- text(44,10,"[6] Clock",colour(BLACK,LIGHT_GREY));
- text(44,12,"[7] Sound Settings",colour(BLACK,LIGHT_GREY));
- text(44,14,"[8] Screen Saver",colour(BLACK,LIGHT_GREY));
- text(44,16,"[9] Calculator",colour(BLACK,LIGHT_GREY));
- text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));
- taskbar();
- for(;;){
-  char k=read_key();
-  if(k==27)return;
-  switch(k){
-   case '1':app_control();break;case '2':app_files();break;case '3':app_about();break;
-   case '4':app_paint();break;case '5':app_notepad();break;case '6':app_clock();break;
-   case '7':app_sound();break;case '8':app_saver();break;case '9':app_calc("12+4");break;
-   default:continue;
+  if(mouse_poll()){
+   int x=mouse_x,y=mouse_y;
+   if(y>=23&&x<11){handle_start();desktop();}
+   else if(x>=3&&x<23&&y>=14&&y<=16){program_manager();desktop();}
   }
-  clear(colour(BLACK,LIGHT_GREY));
-  fill(0,0,W,1,' ',colour(WHITE,BLUE));text(1,0,"Program Manager",colour(WHITE,BLUE));
-  text(2,2,"File   Options   Window   Help",colour(BLACK,LIGHT_GREY));
-  box(2,4,36,15,"Main");text(4,6,"[1] Control Panel",colour(BLACK,LIGHT_GREY));text(4,8,"[2] File Manager",colour(BLACK,LIGHT_GREY));text(4,10,"[3] About Windows 96",colour(BLACK,LIGHT_GREY));
-  box(42,4,36,15,"Accessories");text(44,6,"[4] Paint",colour(BLACK,LIGHT_GREY));text(44,8,"[5] Notepad",colour(BLACK,LIGHT_GREY));text(44,10,"[6] Clock",colour(BLACK,LIGHT_GREY));text(44,12,"[7] Sound Settings",colour(BLACK,LIGHT_GREY));text(44,14,"[8] Screen Saver",colour(BLACK,LIGHT_GREY));text(44,16,"[9] Calculator",colour(BLACK,LIGHT_GREY));
-  text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));taskbar();
- }
-}
-static void launch_program(char k){
- switch(k){
- case '1':program_manager();break;case '2':app_paint();break;case '3':app_notepad();break;
- case '4':app_files();break;case '5':app_control();break;case '6':app_clock();break;
- case '7':app_sound();break;case '8':app_saver();break;case '9':app_calc("12+4");break;
- }
-}
-static void handle_start(void){
- start_menu();
- char k=app_key();
- if(k=='1'){
-  start_menu();programs_menu();k=app_key();launch_program(k);
- }else if(k=='2')app_files();
- else if(k=='3')app_control();
- else if(k=='5')app_about();
- else if(k=='6')app_calc("12+4");
- else if(k=='7'){clear(colour(WHITE,BLUE));text(2,2,"It is now safe to turn off your computer.",colour(BLACK,LIGHT_GREY));for(;;)__asm__ volatile("hlt");}
-}
-void kernel_main(uint32_t magic,uint32_t mbi){
- (void)mbi;
- if(magic!=0x2BADB002){clear(colour(WHITE,RED));text(2,2,"BOOT ERROR: INVALID MULTIBOOT HANDOFF",colour(WHITE,RED));for(;;)__asm__ volatile("hlt");}
- (void)fs_init();
- desktop();
- for(;;){
-  char k=read_key();
-  if(k=='s'||k=='S'){handle_start();desktop();}
-  else if(k=='n'||k=='N'){app_clouds_folder();desktop();}
+  if(read_key()=='n'){app_clouds_folder();desktop();}
+  cursor_draw();
  }
 }
