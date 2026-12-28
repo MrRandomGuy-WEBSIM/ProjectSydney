@@ -13,7 +13,7 @@ extern int fs_list(char *,size_t);
 extern int fs_read(const char *,uint8_t *,size_t);
 extern int fs_write(const char *,const uint8_t *,size_t);
 
-static void app_pause(void){app_print("\n\nPress any key to return...");app_key();}
+static void app_pause(void){app_print("\n\nSelect the close button to return to the desktop.");app_key();}
 
 void app_control(void){
  app_page("Control Panel");
