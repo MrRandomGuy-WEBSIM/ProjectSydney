@@ -4,9 +4,13 @@ SECTIONS
 {
     . = 1M;
 
-    .text ALIGN(4K) :
+    .multiboot ALIGN(4) :
     {
         KEEP(*(.multiboot))
+    }
+
+    .text ALIGN(4K) :
+    {
         *(.text*)
     }
 
