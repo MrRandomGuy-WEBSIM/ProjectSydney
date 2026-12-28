@@ -25,7 +25,7 @@ static int application_open;
 
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
-void app_clouds(void); void app_about(void);
+void app_clouds(void); void app_about(void); void app_halloween(void);
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -143,6 +143,7 @@ static void command_help(void) {
     print("\n  SOUND    - Open Sound Settings");
     print("\n  SAVER    - Run Screen Saver");
     print("\n  CLOUDS   - Windows 95 tribute easter egg");
+    print("\n  HALLOWEEN - Open the HelloWeen easter egg");
     print("\n  OPL3     - Initialise the OPL3 FM synthesiser");
 }
 
@@ -268,6 +269,7 @@ static void run_command(char* command) {
     else if (equals(command, "SOUND")) { application_open=1; app_sound(); }
     else if (equals(command, "SAVER")) { application_open=1; app_saver(); }
     else if (equals(command, "CLOUDS")) { application_open=1; app_clouds(); }
+    else if (equals(command, "HALLOWEEN")) { application_open=1; app_halloween(); }
     else if (equals(command, "HELP")) command_help();
     else if (equals(command, "VER")) print("\nWindows 96 [Version 4.0.96] - Project Sydney");
     else if (equals(command, "CLS")) {
