@@ -31,6 +31,16 @@ void app_control(void); void app_paint(void); void app_notepad(void); void app_f
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds(void); void app_about(void); void app_halloween(void);
 
+static inline void outb(uint16_t port, uint8_t value) {
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static inline uint8_t inb(uint16_t port) {
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
 static void ps2_wait_write(void) { for(unsigned int i=0;i<100000;i++) if(!(inb(0x64)&2)) return; }
 static void ps2_mouse_command(uint8_t value) { ps2_wait_write(); outb(0x64,0xD4); ps2_wait_write(); outb(0x60,value); }
 static void mouse_init(void) {
@@ -73,19 +83,7 @@ static void handle_mouse_click(void) {
  if(application_open) { draw_desktop(); application_open=0; prompt(); gfx_mouse_draw(mouse_x,mouse_y,1); }
 }
 
-void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
-void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
-void app_clouds(void); void app_about(void); void app_halloween(void);
 
-static inline void outb(uint16_t port, uint8_t value) {
-    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
-}
-
-static inline uint8_t inb(uint16_t port) {
-    uint8_t value;
-    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
-    return value;
-}
 
 
 static uint8_t make_colour(uint8_t foreground, uint8_t background) {
