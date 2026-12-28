@@ -45,7 +45,7 @@ void app_paint(void){
    }else if(my==3&&mx>=10&&mx<34){int p=(mx-10)/3;if(p>=0&&p<8)colour_index=p;}
    else if(inside&&tool==2){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]='#';app_write(2+(unsigned)x,6+(unsigned)y,'#',palette[colour_index]);}}
   }
-  if(buttons&&inside&&tool!=2){int x=mx-2,y=my-6;if(x!=px||y!=py){px=x;py=y;if(tool==0){canvas[y][x]='#';shades[y][x]=palette[colour_index];app_write((unsigned)mx,(unsigned)my,'#',palette[colour_index]);}else{canvas[y][x]=' ';shades[y][x]=palette[colour_index];app_write((unsigned)mx,(unsigned)my,'.',0x70);}}}else{px=-1;py=-1;}
+  if(buttons&&inside&&tool!=2){int x=mx-2,y=my-6;if(x!=px||y!=py){px=x;py=y;if(tool==0){canvas[y][x]='#';app_write((unsigned)mx,(unsigned)my,'#',palette[colour_index]);}else{canvas[y][x]=' ';app_write((unsigned)mx,(unsigned)my,'.',0x70);}}}else{px=-1;py=-1;}
   app_mouse_show();
   for(volatile unsigned int wait=0;wait<12000;wait++)__asm__ volatile("pause");
  }
@@ -160,4 +160,3 @@ void app_clouds_folder(void){
 void app_about(void){
  app_page("About Project Sydney");app_print("WINDOWS 96\nCODENAME: PROJECT SYDNEY\n\nA 32-BIT X86 OPERATING SYSTEM PROTOTYPE.\nINSPIRED BY WINDOWS 95 AND WINDOWS NT 3.5.\n\nINDEPENDENT HOBBY PROJECT.");app_pause();
 }
-
