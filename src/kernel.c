@@ -20,7 +20,10 @@ static uint8_t desktop_bg = BLUE;
 static uint8_t desktop_fg = LIGHT_GREY;
 
 int fs_init(void);
-void gfx_init(uint32_t); int gfx_active(void); void gfx_desktop(void); void gfx_window_begin(const char*); void gfx_clear(void); void gfx_cell(unsigned int,unsigned int,char,uint8_t);\nstatic int application_open;\n\nvoid app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
+void gfx_init(uint32_t); int gfx_active(void); void gfx_desktop(void); void gfx_window_begin(const char*); void gfx_clear(void); void gfx_cell(unsigned int,unsigned int,char,uint8_t);
+static int application_open;
+
+void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds(void); void app_about(void);
 
@@ -39,7 +42,8 @@ static uint8_t make_colour(uint8_t foreground, uint8_t background) {
 }
 
 static void put_cell(size_t x, size_t y, char c, uint8_t attr) {
-    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);\n    gfx_cell((unsigned int)x,(unsigned int)y,c,attr);
+    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);
+    gfx_cell((unsigned int)x,(unsigned int)y,c,attr);
 }
 
 static void clear_area(size_t y, size_t rows, uint8_t attr) {
@@ -49,7 +53,8 @@ static void clear_area(size_t y, size_t rows, uint8_t attr) {
 }
 
 static void clear_screen(void) {
-    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));\n    gfx_clear();
+    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));
+    gfx_clear();
     cursor_x = 0;
     cursor_y = 0;
 }
