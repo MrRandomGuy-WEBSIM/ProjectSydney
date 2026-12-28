@@ -152,21 +152,8 @@ static int starts_with(const char* text, const char* prefix) {
 static void draw_desktop(void) {
     clear_screen();
     gfx_desktop();
-    clear_area(0, 1, make_colour(WHITE, BLUE));
-    write_at(2, 0, "Windows 96", make_colour(WHITE, BLUE));
-    write_at(64, 0, "Project Sydney", make_colour(LIGHT_CYAN, BLUE));
-    clear_area(2, 20, make_colour(desktop_fg, desktop_bg));
-    write_at(3, 3, "[ My Computer ]", make_colour(WHITE, desktop_bg));
-    write_at(3, 5, "[ Recycle Bin ]", make_colour(WHITE, desktop_bg));
-    write_at(28, 8, "Welcome to Windows 96", make_colour(WHITE, desktop_bg));
-    write_at(28, 10, "A Windows 95 + Windows NT 3.5 inspired OS", make_colour(LIGHT_CYAN, desktop_bg));
-    write_at(28, 12, "Type HELP to see available commands.", make_colour(WHITE, desktop_bg));
-    clear_area(22, 3, make_colour(BLACK, LIGHT_GREY));
-    write_at(1, 23, " Start ", make_colour(WHITE, BLUE));
-    write_at(11, 23, "Windows 96", make_colour(BLACK, LIGHT_GREY));
-    write_at(68, 23, "SYDNEY", make_colour(BLACK, LIGHT_GREY));
     cursor_x = 0;
-    cursor_y = 2;
+    cursor_y = 0;
     colour = make_colour(WHITE, BLUE);
 }
 
@@ -390,28 +377,12 @@ void kernel_main(uint32_t magic, uint32_t multiboot_info) {
     for (volatile uint32_t delay = 0; delay < 18000000; ++delay) { }
 
     draw_desktop();
-    prompt();
     mouse_init();
-    char command[64];
-    size_t length = 0;
+
+    /* Desktop-first interface: continuously poll the mouse.
+       No command prompt is displayed over the desktop. */
     for (;;) {
-        char key = read_key();
-        if (!key) continue;
-        if (key == '\n') {
-            command[length] = 0;
-            run_command(command);
-            if (application_open) { draw_desktop(); application_open = 0; }
-            length = 0;
-            prompt();
-        } else if (key == '\b') {
-            if (length) {
-                --length;
-                if (cursor_x) --cursor_x;
-                put_cell(cursor_x, cursor_y, ' ', colour);
-            }
-        } else if (key >= 32 && key <= 126 && length < sizeof(command) - 1) {
-            command[length++] = key;
-            print((char[]){key, 0});
-        }
+        if (mouse_poll()) handle_mouse_click();
+        for (volatile unsigned int wait=0; wait<12000; ++wait) { }
     }
 }
