@@ -48,9 +48,7 @@ static void clear_screen(void) {
 }
 
 static void write_at(size_t x, size_t y, const char* text, uint8_t attr) {
-    while (*text && x < VGA_WIDTH) {
-        put_cell(x++, y, *text++, attr);
-    }
+    while (*text && x < VGA_WIDTH) put_cell(x++, y, *text++, attr);
 }
 
 static void print(const char* text) {
@@ -60,10 +58,7 @@ static void print(const char* text) {
             ++cursor_y;
         } else {
             put_cell(cursor_x, cursor_y, *text, colour);
-            if (++cursor_x >= VGA_WIDTH) {
-                cursor_x = 0;
-                ++cursor_y;
-            }
+            if (++cursor_x >= VGA_WIDTH) { cursor_x = 0; ++cursor_y; }
         }
         if (cursor_y >= VGA_HEIGHT) cursor_y = VGA_HEIGHT - 1;
         ++text;
@@ -86,19 +81,16 @@ static void draw_desktop(void) {
     clear_area(0, 1, make_colour(WHITE, BLUE));
     write_at(2, 0, "Windows 96", make_colour(WHITE, BLUE));
     write_at(64, 0, "Project Sydney", make_colour(LIGHT_CYAN, BLUE));
-
     clear_area(2, 20, make_colour(LIGHT_GREY, BLUE));
     write_at(3, 3, "[ My Computer ]", make_colour(WHITE, BLUE));
     write_at(3, 5, "[ Recycle Bin ]", make_colour(WHITE, BLUE));
     write_at(28, 8, "Welcome to Windows 96", make_colour(WHITE, BLUE));
     write_at(28, 10, "A Windows 95 + Windows NT 3.5 inspired OS", make_colour(LIGHT_CYAN, BLUE));
     write_at(28, 12, "Type HELP to see available commands.", make_colour(WHITE, BLUE));
-
     clear_area(22, 3, make_colour(BLACK, LIGHT_GREY));
     write_at(1, 23, " Start ", make_colour(WHITE, BLUE));
     write_at(11, 23, "Windows 96", make_colour(BLACK, LIGHT_GREY));
     write_at(68, 23, "SYDNEY", make_colour(BLACK, LIGHT_GREY));
-
     cursor_x = 0;
     cursor_y = 2;
     colour = make_colour(WHITE, BLUE);
@@ -112,12 +104,13 @@ static void prompt(void) {
 }
 
 static void command_help(void) {
-    print("\n  HELP   - Show this command list");
-    print("\n  VER    - Display Windows 96 version");
-    print("\n  CLS    - Clear the command area");
-    print("\n  DIR    - List the prototype system folders");
-    print("\n  ABOUT  - About Project Sydney");
-    print("\n  REBOOT - Restart the computer");
+    print("\n  HELP     - Show this command list");
+    print("\n  VER      - Display Windows 96 version");
+    print("\n  CLS      - Clear the command area");
+    print("\n  DIR      - List the prototype system folders");
+    print("\n  ABOUT    - About Project Sydney");
+    print("\n  SHUTDOWN - Open the shutdown confirmation");
+    print("\n  REBOOT   - Open the reboot confirmation");
 }
 
 static void reboot(void) {
@@ -125,6 +118,37 @@ static void reboot(void) {
     while (inb(0x64) & 0x02) { }
     outb(0x64, 0xFE);
     for (;;) __asm__ volatile ("hlt");
+}
+
+static int confirm_reboot(void) {
+    const uint8_t frame = make_colour(WHITE, BLUE);
+    const uint8_t inside = make_colour(BLACK, LIGHT_GREY);
+    clear_area(7, 11, inside);
+    for (size_t x = 12; x < 68; ++x) {
+        put_cell(x, 7, '=', frame);
+        put_cell(x, 17, '=', frame);
+    }
+    for (size_t y = 8; y < 17; ++y) {
+        put_cell(12, y, '|', frame);
+        put_cell(67, y, '|', frame);
+    }
+    write_at(14, 8, "Windows 96 - System", frame);
+    write_at(15, 11, "It looks like you want to reboot", inside);
+    write_at(15, 12, "your computer!!!!!", inside);
+    write_at(25, 15, "[ OK ]", make_colour(WHITE, BLUE));
+    write_at(42, 15, "[ Cancel ]", make_colour(BLACK, LIGHT_GREY));
+
+    for (;;) {
+        char key = read_key();
+        if (key == '\n' || key == 'o' || key == 'O') return 1;
+        if (key == 27 || key == 'c' || key == 'C') return 0;
+    }
+}
+
+static void request_shutdown(void) {
+    if (confirm_reboot()) reboot();
+    draw_desktop();
+    prompt();
 }
 
 static void run_command(char* command) {
@@ -151,7 +175,7 @@ static void run_command(char* command) {
         print("\nA 32-bit x86 operating system prototype.");
         print("\nInspired by Windows 95 and Windows NT 3.5.");
     }
-    else if (equals(command, "REBOOT")) reboot();
+    else if (equals(command, "REBOOT") || equals(command, "SHUTDOWN")) request_shutdown();
     else print("\nBad command or file name.");
 }
 
@@ -172,7 +196,6 @@ static char read_key(void) {
 void kernel_main(uint32_t magic, uint32_t multiboot_info) {
     (void)magic;
     (void)multiboot_info;
-
     clear_screen();
     clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLACK));
     write_at(2, 2, "Microsoft(R) Windows 96", make_colour(WHITE, BLACK));
@@ -185,13 +208,11 @@ void kernel_main(uint32_t magic, uint32_t multiboot_info) {
 
     draw_desktop();
     prompt();
-
     char command[64];
     size_t length = 0;
     for (;;) {
         char key = read_key();
         if (!key) continue;
-
         if (key == '\n') {
             command[length] = 0;
             run_command(command);
