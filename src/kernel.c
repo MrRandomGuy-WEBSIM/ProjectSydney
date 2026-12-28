@@ -164,13 +164,6 @@ static void program_manager(void){
   text(2,21,"Select an icon with its number. ESC returns to desktop.",colour(BLACK,LIGHT_GREY));taskbar();
  }
 }
-static void launch_program(char k){
- switch(k){
- case '1':program_manager();break;case '2':app_paint();break;case '3':app_notepad();break;
- case '4':app_files();break;case '5':app_control();break;case '6':app_clock();break;
- case '7':app_sound();break;case '8':app_saver();break;case '9':app_calc("12+4");break;
- }
-}
 static void handle_start(void){
  start_menu();
  char k=app_key();
