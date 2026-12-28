@@ -8,6 +8,7 @@ extern void app_write(unsigned int,unsigned int,char,unsigned char);
 extern int app_wait(unsigned int);
 extern void app_set_desktop(unsigned char,unsigned char);
 extern void app_sound_test(void);
+extern void app_mouse_show(void);
 extern int fs_is_mounted(void);
 extern int fs_list(char *,size_t);
 extern int fs_read(const char *,uint8_t *,size_t);
@@ -44,6 +45,7 @@ void app_paint(void){
    else if(inside&&tool==2){for(int y=0;y<10;y++)for(int x=0;x<52;x++){canvas[y][x]='#';shades[y][x]=palette[colour_index];app_write(2+(unsigned)x,6+(unsigned)y,'#',palette[colour_index]);}}
   }
   if(buttons&&inside&&tool!=2){int x=mx-2,y=my-6;if(x!=px||y!=py){px=x;py=y;if(tool==0){canvas[y][x]='#';shades[y][x]=palette[colour_index];app_write((unsigned)mx,(unsigned)my,'#',palette[colour_index]);}else{canvas[y][x]=' ';shades[y][x]=palette[colour_index];app_write((unsigned)mx,(unsigned)my,'.',0x70);}}}else{px=-1;py=-1;}
+  app_mouse_show();
   for(volatile unsigned int wait=0;wait<12000;wait++)__asm__ volatile("pause");
  }
 }
