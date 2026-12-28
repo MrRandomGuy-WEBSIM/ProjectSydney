@@ -288,8 +288,16 @@ static void request_shutdown(void) {
     prompt();
 }
 
-static char app_wait_key(void) { char key=0; while(!key) key=read_key(); return key; }
-void app_page(const char* title) { clear_screen(); gfx_window_begin(title); colour=make_colour(WHITE,BLUE); print("Windows 96 - "); print(title); print("\n"); for(int i=0;i<78;i++) print("="); print("\n\n"); colour=make_colour(BLACK,LIGHT_GREY); }
+static char app_wait_key(void) {
+    for (;;) {
+        if (mouse_poll()) {
+            if (mouse_x >= 710 && mouse_y >= 35 && mouse_y <= 70) return 27;
+        }
+        char key=read_key();
+        if(key) return key;
+    }
+}
+void app_page(const char* title) { clear_screen(); gfx_window_begin(title); colour=make_colour(BLACK,LIGHT_GREY); }
 void app_print(const char* text) { colour=make_colour(BLACK,LIGHT_GREY); print(text); }
 char app_key(void) { return app_wait_key(); }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char attr) { put_cell(x,y,c,attr); }
