@@ -5,7 +5,7 @@ extern void app_page(const char *);
 extern void app_print(const char *);
 extern char app_key(void);
 extern void app_write(unsigned int, unsigned int, char, unsigned char);
-extern void app_wait(unsigned int);
+extern int app_wait(unsigned int);
 extern void app_set_desktop(unsigned char, unsigned char);
 extern void app_sound_test(void);
 
@@ -23,7 +23,7 @@ void app_paint(void) {
 }
 static char note[512]; static size_t note_len;
 void app_notepad(void) {
- unsigned int x=0,y=6;
+ unsigned int x=0,y=8;
  app_page("Sydney Notepad");
  app_print("Session note (RAM only; cleared on reboot)\nType text. ENTER = newline, BACKSPACE = erase,\nESC = exit.\n\n");
  for (;;) {
@@ -89,7 +89,7 @@ void app_sound(void) {
 void app_saver(void) {
  int x=2,y=4,dx=1,dy=1;
  app_page("Screen Saver");
- for(int i=0;i<180;i++) { app_write((unsigned)x,(unsigned)y,' ',0x00); app_write((unsigned)x,(unsigned)y,'S',0x0B); app_wait(120000); if(x<=1||x>=76)dx=-dx; if(y<=2||y>=20)dy=-dy; x+=dx;y+=dy; }
+ for(int i=0;i<180;i++) { app_write((unsigned)x,(unsigned)y,' ',0x00); app_write((unsigned)x,(unsigned)y,'S',0x0B); if(app_wait(120000)) return; if(x<=1||x>=76)dx=-dx; if(y<=2||y>=20)dy=-dy; x+=dx;y+=dy; }
 }
 void app_clouds(void) {
  app_page("Clouds");
