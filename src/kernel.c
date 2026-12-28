@@ -120,9 +120,23 @@ static void reboot(void) {
     for (;;) __asm__ volatile ("hlt");
 }
 
+static void power_off(void) {
+    __asm__ volatile ("cli");
+
+    /* Common ACPI shutdown command used by QEMU and compatible emulators. */
+    __asm__ volatile ("outw %0, %1" : : "a"((uint16_t)0x2000), "Nd"((uint16_t)0x0604));
+
+    /* Fallback shutdown ports used by Bochs and VirtualBox. */
+    __asm__ volatile ("outw %0, %1" : : "a"((uint16_t)0x2000), "Nd"((uint16_t)0xB004));
+    __asm__ volatile ("outw %0, %1" : : "a"((uint16_t)0x3400), "Nd"((uint16_t)0x4004));
+
+    /* If the platform does not support these ports, stop the CPU safely. */
+    for (;;) __asm__ volatile ("hlt");
+}
+
 static char read_key(void);
 
-static int confirm_reboot(void) {
+static int confirm_action(const char* first_line, const char* second_line) {
     const uint8_t frame = make_colour(WHITE, BLUE);
     const uint8_t inside = make_colour(BLACK, LIGHT_GREY);
     clear_area(7, 11, inside);
@@ -135,8 +149,8 @@ static int confirm_reboot(void) {
         put_cell(67, y, '|', frame);
     }
     write_at(14, 8, "Windows 96 - System", frame);
-    write_at(15, 11, "It looks like you want to reboot", inside);
-    write_at(15, 12, "your computer!!!!!", inside);
+    write_at(15, 11, first_line, inside);
+    write_at(15, 12, second_line, inside);
     write_at(25, 15, "[ OK ]", make_colour(WHITE, BLUE));
     write_at(42, 15, "[ Cancel ]", make_colour(BLACK, LIGHT_GREY));
 
@@ -147,8 +161,16 @@ static int confirm_reboot(void) {
     }
 }
 
+static void request_reboot(void) {
+    if (confirm_action("It looks like you want to reboot", "your computer!!!!!"))
+        reboot();
+    draw_desktop();
+    prompt();
+}
+
 static void request_shutdown(void) {
-    if (confirm_reboot()) reboot();
+    if (confirm_action("It looks like you want to shut down", "your computer!!!!!"))
+        power_off();
     draw_desktop();
     prompt();
 }
@@ -177,7 +199,8 @@ static void run_command(char* command) {
         print("\nA 32-bit x86 operating system prototype.");
         print("\nInspired by Windows 95 and Windows NT 3.5.");
     }
-    else if (equals(command, "REBOOT") || equals(command, "SHUTDOWN")) request_shutdown();
+    else if (equals(command, "REBOOT")) request_reboot();
+    else if (equals(command, "SHUTDOWN")) request_shutdown();
     else print("\nBad command or file name.");
 }
 
