@@ -135,10 +135,12 @@ static void power_off(void) {
     for (;;) __asm__ volatile ("hlt");
 }
 
-static void opl3_write(uint8_t reg, uint8_t value) {
-    outb(0x388, reg);
+static void opl3_write(uint16_t reg, uint8_t value) {
+    uint16_t address_port = (reg & 0x100) ? 0x38A : 0x388;
+    uint16_t data_port = (reg & 0x100) ? 0x38B : 0x389;
+    outb(address_port, (uint8_t)reg);
     for (volatile int wait = 0; wait < 24; ++wait) { }
-    outb(0x389, value);
+    outb(data_port, value);
     for (volatile int wait = 0; wait < 72; ++wait) { }
 }
 
