@@ -23,24 +23,63 @@ void app_paint(void) {
 }
 static char note[512]; static size_t note_len;
 void app_notepad(void) {
+ unsigned int x=0,y=6;
  app_page("Sydney Notepad");
  app_print("Session note (RAM only; cleared on reboot)\nType text. ENTER = newline, BACKSPACE = erase,\nESC = exit.\n\n");
- for (;;) { char k=app_key(); if(k==27) return; if(k=='\b') { if(note_len) note_len--; } else if(k=='\n'||(k>=32&&k<=126)) { if(note_len<sizeof(note)-1) note[note_len++]=k; } }
+ for (;;) {
+  char k=app_key();
+  if(k==27) return;
+  if(k=='\b') { if(note_len) { note_len--; if(x) x--; else if(y>6) { y--; x=0; } app_write(x,y,' ',0x70); } }
+  else if(k=='\n') { if(note_len<sizeof(note)-1) { note[note_len++]='\n'; x=0; y++; } }
+  else if(k>=32&&k<=126&&note_len<sizeof(note)-1&&y<22) { note[note_len++]=k; app_write(x,y,k,0x70); if(++x>=78) { x=0; y++; } }
+ }
 }
 void app_files(void) {
  app_page("File Manager");
  app_print("My Computer\n\nC:\\\n +-- SYSTEM\\\n +-- WINDOWS\\\n +-- PROGRAMS\\\n +-- DOCUMENTS\\\n +-- TEMP\\\n\nVirtual directory listing only. Disk and filesystem\ndrivers are not implemented, so files cannot yet be\ncreated, opened or saved on storage.");
  app_pause();
 }
+static inline void clock_out(unsigned short p,unsigned char v) { __asm__ volatile("outb %0,%1"::"a"(v),"Nd"(p)); }
+static inline unsigned char clock_in(unsigned short p) { unsigned char v; __asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p)); return v; }
+static int from_bcd(unsigned char v) { return (v&15)+((v>>4)*10); }
 void app_clock(void) {
  app_page("System Clock");
- app_print("The PC real-time clock is available through CMOS.\nThe full live clock display will be added with the\ninterrupt/timer subsystem.");
+ clock_out(0x70,4); unsigned char h=clock_in(0x71);
+ clock_out(0x70,2); unsigned char m=clock_in(0x71);
+ clock_out(0x70,0); unsigned char sec=clock_in(0x71);
+ clock_out(0x70,7); unsigned char d=clock_in(0x71);
+ clock_out(0x70,8); unsigned char mo=clock_in(0x71);
+ clock_out(0x70,9); unsigned char yr=clock_in(0x71);
+ clock_out(0x70,0x0B); unsigned char mode=clock_in(0x71);
+ if(!(mode&4)) { h=from_bcd(h);m=from_bcd(m);sec=from_bcd(sec);d=from_bcd(d);mo=from_bcd(mo);yr=from_bcd(yr); }
+ char out[32]; unsigned int i=0; unsigned char vals[6]={h,m,sec,d,mo,yr};
+ for(unsigned int j=0;j<6;j++) { unsigned char v=vals[j]; out[i++]=(char)('0'+(v/10)%10); out[i++]=(char)('0'+v%10); if(j==0||j==1)out[i++]=':'; else if(j==2||j==3)out[i++]='/'; }
+ out[i]=0; app_print("PC hardware clock\n\nTime: "); app_print(out); app_print("\n\nDate format: DD/MM/YY\nThis reads the motherboard RTC.");
  app_pause();
+}
+static int read_number(const char **p,int *ok) {
+ int sign=1,v=0; if(**p=='-'){sign=-1;(*p)++;}
+ if(**p<'0'||**p>'9'){*ok=0;return 0;}
+ while(**p>='0'&&**p<='9'){v=v*10+(**p-'0');(*p)++;} return v*sign;
 }
 void app_calc(const char *s) {
  app_page("Sydney Calculator");
- app_print("Calculator command syntax: CALC 12+4\nSupported operations: + - * /\n\nThis prototype accepts integer expressions.");
- (void)s; app_pause();
+ while(*s==' ')s++;
+ int ok=1,a=read_number(&s,&ok); char op=*s++; int b=read_number(&s,&ok);
+ while(*s==' ')s++; if(*s)ok=0;
+ if(!ok) app_print("Usage: CALC 12+4 (integer arithmetic)");
+ else {
+  int result=0;
+  if(op=='+')result=a+b; else if(op=='-')result=a-b; else if(op=='*')result=a*b; else if(op=='/'&&b)result=a/b; else ok=0;
+  if(!ok) app_print("Unsupported operation or division by zero.");
+  else {
+   char digits[16]; unsigned int n=0; unsigned int v;
+   if(result<0){digits[n++]='-';v=(unsigned int)(-(result+1))+1;}else v=(unsigned int)result;
+   char rev[12];unsigned int r=0;do{rev[r++]=(char)('0'+v%10);v/=10;}while(v&&r<11);
+   while(r)digits[n++]=rev[--r];digits[n]=0;app_print("Result: ");app_print(digits);
+  }
+ }
+ app_pause();
 }
 void app_sound(void) {
  app_page("Sound Settings");
