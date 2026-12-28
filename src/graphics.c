@@ -40,7 +40,7 @@ static uint8_t glyph(char c, int row) {
  case '\'':return row==0?4:0; case '"':return row==0?10:0; case '(':return row==0||row==6?2:4; case ')':return row==0||row==6?8:4;
  case '[':return row==0||row==6?14:8; case ']':return row==0||row==6?14:2; case '<':return row==3?16:(row==2||row==4?8:4); case '>':return row==3?1:(row==2||row==4?2:4);
  case '*':return row==1||row==5?10:(row==2||row==3||row==4?4:0); case '#':return row==2||row==4?31:10; case '%':return row==0||row==6?17:(row==1||row==5?2:4);
- case '|':return 4; case '\\':return 4; default:return 0;
+ case '|':return 4; default:return 0;
  }
 }
 static void pixel(unsigned int x,unsigned int y,uint32_t c){if(fb&&x<screen_w&&y<screen_h)*(volatile uint32_t*)((uintptr_t)fb+(uintptr_t)y*pitch+(uintptr_t)x*4)=c;}
