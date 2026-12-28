@@ -110,7 +110,7 @@ static int enter_folder_name(const char *prompt,char *out,size_t cap){
   char k=app_key();
   if(k==27)return 0;
   if(k=='\n'){out[n]=0;return 1;}
-  if(k=='\\b'){if(n){n--;app_write(2+(unsigned)n,5,' ',0x70);}continue;}
+  if(k=='\b'){if(n){n--;app_write(2+(unsigned)n,5,' ',0x70);}continue;}
   if(k>=32&&k<=126&&n+1<cap){out[n++]=k;app_write(2+(unsigned)n-1,5,k,0x70);}
  }
 }
