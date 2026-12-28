@@ -30,7 +30,13 @@ $(BUILD)/graphics.o: src/graphics.c | $(BUILD)
 $(BUILD)/fs.o: src/fs.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/apps.o $(BUILD)/graphics.o $(BUILD)/fs.o
+$(BUILD)/window.o: src/window.c src/window.h | $(BUILD)
+	$(CC) $(CFLAGS) -c src/window.c -o $@
+
+$(BUILD)/shell.o: src/shell.c src/shell.h | $(BUILD)
+	$(CC) $(CFLAGS) -c src/shell.c -o $@
+
+$(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/apps.o $(BUILD)/graphics.o $(BUILD)/fs.o $(BUILD)/window.o $(BUILD)/shell.o
 	$(LD) $(LDFLAGS) -o $@ $^
 
 disk: | $(BUILD)
