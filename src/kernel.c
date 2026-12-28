@@ -20,6 +20,8 @@ void gfx_mouse_draw(int,int,int);
 void gfx_clear(void);
 void gfx_cell(unsigned int,unsigned int,char,uint8_t);
 void gfx_window_begin(const char*);
+#include "window.h"
+#include "shell.h"
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds_folder(void); void app_about(void);
@@ -117,7 +119,7 @@ static void taskbar(void){
 }
 static void desktop(void){
  clear(colour(WHITE,BLUE));
- if(gfx_active())gfx_desktop();
+ if(gfx_active())shell_draw_desktop();
  taskbar();
 }
 static void start_menu(void){
@@ -157,16 +159,17 @@ static void launch_program(unsigned int n){
  }
 }
 void app_page(const char*title){
+ window_close();
  clear(colour(BLACK,LIGHT_GREY));fill(0,0,W,1,' ',colour(WHITE,BLUE));
  text(1,0,title,colour(WHITE,BLUE));text(76,0,"[X]",colour(WHITE,RED));
  fill(0,24,W,1,' ',colour(BLACK,LIGHT_GREY));text(1,24,"Windows 96",colour(BLACK,LIGHT_GREY));
- cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);gfx_window_begin(title);
+ cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);window_open(title);
 }
 void app_print(const char*s){attr=colour(BLACK,LIGHT_GREY);print(s);}
 char app_key(void){
  for(;;){
   if(mouse_poll()){
-   if(mouse_y==0&&mouse_x>=75)return 27;
+   if(window_close_hit(mouse_x,mouse_y)){window_close();return 27;}
    if(mouse_y>=23&&mouse_x<10)return 27;
   }
   cursor_draw();
@@ -238,9 +241,9 @@ void kernel_main(uint32_t magic,uint32_t mbi){
  (void)fs_init();mouse_init();desktop();
  for(;;){
   if(mouse_poll()){
-   int x=mouse_x,y=mouse_y;
-   if(y>=23&&x<11){handle_start();desktop();}
-   else if(x>=2&&x<34&&y>=11&&y<=16){program_manager();desktop();}
+   int hit=shell_hit_test(mouse_x,mouse_y);
+   if(hit==SHELL_HIT_START){handle_start();desktop();}
+   else if(hit==SHELL_HIT_PROGRAM_MANAGER){program_manager();desktop();}
   }
   if(read_key()=='n'){app_clouds_folder();desktop();}
   cursor_draw();
