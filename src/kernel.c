@@ -19,6 +19,7 @@ static uint8_t colour = 0x07;
 static uint8_t desktop_bg = BLUE;
 static uint8_t desktop_fg = LIGHT_GREY;
 
+int fs_init(void);
 void gfx_init(uint32_t); int gfx_active(void); void gfx_desktop(void); void gfx_window_begin(const char*); void gfx_clear(void); void gfx_cell(unsigned int,unsigned int,char,uint8_t);\nstatic int application_open;\n\nvoid app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds(void); void app_about(void);
@@ -308,6 +309,8 @@ static char read_key(void) {
     };
     if (!(inb(0x64) & 1)) return 0;
     uint8_t scan = inb(0x60);
+    if (scan == 0x3C) return 2;
+    if (scan == 0x3D) return 3;
     if (scan & 0x80) return 0;
     if (scan >= 128) return 0;
     return keys[scan];
@@ -316,6 +319,7 @@ static char read_key(void) {
 void kernel_main(uint32_t magic, uint32_t multiboot_info) {
     (void)magic;
     gfx_init(multiboot_info);
+    (void)fs_init();
     clear_screen();
     clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLACK));
     write_at(2, 2, "Microsoft(R) Windows 96", make_colour(WHITE, BLACK));
