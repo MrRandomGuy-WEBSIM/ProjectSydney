@@ -24,7 +24,10 @@ $(BUILD)/kernel.o: src/kernel.c | $(BUILD)
 $(BUILD)/apps.o: src/apps.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/apps.o
+$(BUILD)/graphics.o: src/graphics.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/apps.o $(BUILD)/graphics.o
 	$(LD) $(LDFLAGS) -o $@ $^
 
 iso: $(BUILD)/kernel.elf
