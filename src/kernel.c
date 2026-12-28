@@ -1,236 +1,116 @@
-#include <stddef.h>
 #include <stdint.h>
+#include <stddef.h>
 
-#define VGA_WIDTH 80
-#define VGA_HEIGHT 25
-#define VGA_MEMORY ((volatile uint16_t*)0xB8000)
+#define W 80
+#define H 25
+#define VGA ((volatile uint16_t*)0xB8000)
 
-enum {
-    BLACK = 0, BLUE = 1, GREEN = 2, CYAN = 3,
-    RED = 4, MAGENTA = 5, BROWN = 6, LIGHT_GREY = 7,
-    DARK_GREY = 8, LIGHT_BLUE = 9, LIGHT_GREEN = 10,
-    LIGHT_CYAN = 11, LIGHT_RED = 12, LIGHT_MAGENTA = 13,
-    YELLOW = 14, WHITE = 15
-};
-
-static size_t cursor_x = 0;
-static size_t cursor_y = 0;
-static uint8_t colour = 0x07;
-static uint8_t desktop_bg = BLUE;
-static uint8_t desktop_fg = LIGHT_GREY;
+enum { BLACK=0, BLUE=1, GREEN=2, CYAN=3, RED=4, MAGENTA=5, BROWN=6, LIGHT_GREY=7, DARK_GREY=8, LIGHT_BLUE=9, LIGHT_GREEN=10, LIGHT_CYAN=11, LIGHT_RED=12, LIGHT_MAGENTA=13, YELLOW=14, WHITE=15 };
+static uint8_t attr=0x07;
+static unsigned int cx,cy;
 
 int fs_init(void);
-void gfx_init(uint32_t); int gfx_active(void); void gfx_desktop(void); void gfx_mouse_draw(int,int,int); void gfx_window_begin(const char*); void gfx_clear(void); void gfx_cell(unsigned int,unsigned int,char,uint8_t);
-static int application_open;
-static int mouse_x=400, mouse_y=300;
-static uint8_t mouse_packet[3], mouse_packet_pos;
-static int mouse_left_down;
-static void draw_desktop(void);
+void gfx_init(uint32_t);
+void gfx_clear(void);
+void gfx_cell(unsigned int,unsigned int,char,uint8_t);
+void gfx_window_begin(const char*);
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
 void app_clouds(void); void app_about(void); void app_halloween(void);
 
-static inline void outb(uint16_t port, uint8_t value) {
-    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+static inline void outb(uint16_t p,uint8_t v){__asm__ volatile("outb %0,%1"::"a"(v),"Nd"(p));}
+static inline uint8_t inb(uint16_t p){uint8_t v;__asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p));return v;}
+static uint8_t colour(uint8_t fg,uint8_t bg){return (uint8_t)(fg|(bg<<4));}
+static void cell(unsigned int x,unsigned int y,char c,uint8_t a){
+ if(x>=W||y>=H)return;
+ VGA[y*W+x]=(uint16_t)(uint8_t)c|((uint16_t)a<<8);
+ gfx_cell(x,y,c,a);
 }
-
-static inline uint8_t inb(uint16_t port) {
-    uint8_t value;
-    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
-    return value;
+static void fill(unsigned int x,unsigned int y,unsigned int w,unsigned int h,char c,uint8_t a){
+ for(unsigned int yy=y;yy<y+h&&yy<H;yy++)for(unsigned int xx=x;xx<x+w&&xx<W;xx++)cell(xx,yy,c,a);
 }
-
-static void ps2_wait_write(void) { for(unsigned int i=0;i<100000;i++) if(!(inb(0x64)&2)) return; }
-static void ps2_mouse_command(uint8_t value) { ps2_wait_write(); outb(0x64,0xD4); ps2_wait_write(); outb(0x60,value); }
-static void mouse_init(void) {
- ps2_wait_write(); outb(0x64,0xA8); /* enable auxiliary device */
- ps2_wait_write(); outb(0x64,0x20);
- for(unsigned int i=0;i<100000;i++) if(inb(0x64)&1) { uint8_t cfg=inb(0x60); cfg|=2; cfg&=(uint8_t)~0x20; ps2_wait_write(); outb(0x64,0x60); ps2_wait_write(); outb(0x60,cfg); break; }
- ps2_mouse_command(0xF4); /* begin sending mouse packets */
- mouse_x=400; mouse_y=300; mouse_packet_pos=0; mouse_left_down=0;
- gfx_mouse_draw(mouse_x,mouse_y,1);
+static void text(unsigned int x,unsigned int y,const char*s,uint8_t a){while(*s&&x<W)cell(x++,y,*s++,a);}
+static void clear(uint8_t a){fill(0,0,W,H,' ',a);cx=cy=0;attr=a;gfx_clear();}
+static void print(const char*s){
+ while(*s){
+  if(*s=='\n'){cx=0;cy++;}
+  else {cell(cx,cy,*s,attr);if(++cx>=W){cx=0;cy++;}}
+  if(cy>=H)cy=H-1;
+  s++;
+ }
 }
-/* Returns 1 when the left button has just been pressed. */
-static int mouse_poll(void) {
- if(!(inb(0x64)&1)) return 0;
- uint8_t status=inb(0x64);
- if(!(status&0x20)) return 0;
- uint8_t data=inb(0x60);
- if(mouse_packet_pos==0 && !(data&0x08)) return 0;
- mouse_packet[mouse_packet_pos++]=data;
- if(mouse_packet_pos<3) return 0;
- mouse_packet_pos=0;
- int dx=(int)(int8_t)mouse_packet[1], dy=(int)(int8_t)mouse_packet[2];
- mouse_x+=dx; mouse_y-=dy;
- if(mouse_x<0) mouse_x=0;
- if(mouse_y<0) mouse_y=0;
- if(mouse_x>=800) mouse_x=799;
- if(mouse_y>=600) mouse_y=599;
- gfx_mouse_draw(mouse_x,mouse_y,1);
- int pressed=(mouse_packet[0]&1)!=0;
- int clicked=pressed&&!mouse_left_down;
- mouse_left_down=pressed;
- return clicked;
+static void box(unsigned int x,unsigned int y,unsigned int w,unsigned int h,const char*title){
+ fill(x,y,w,h,' ',colour(BLACK,LIGHT_GREY));
+ fill(x,y,w,1,' ',colour(WHITE,BLUE));
+ text(x+2,y,title,colour(WHITE,BLUE));
+ for(unsigned int i=0;i<w;i++){cell(x+i,y+h-1,' ',colour(WHITE,DARK_GREY));}
 }
-
-static void handle_mouse_click(void) {
- gfx_mouse_draw(mouse_x,mouse_y,0);
- if(mouse_y>=48&&mouse_y<112&&mouse_x>=12&&mouse_x<100) { application_open=1; app_files(); }
- else if(mouse_y>=120&&mouse_y<190&&mouse_x>=12&&mouse_x<100) { application_open=1; app_files(); }
- else if(mouse_y>=45&&mouse_y<112&&mouse_x>=105&&mouse_x<170) { application_open=1; app_paint(); }
- else if(mouse_y>=120&&mouse_y<190&&mouse_x>=105&&mouse_x<170) { application_open=1; app_notepad(); }
- else if(mouse_y>=(int)566&&mouse_x<70) { application_open=1; app_control(); }
- if(application_open) { draw_desktop(); application_open=0; }
- gfx_mouse_draw(mouse_x,mouse_y,1);
+static void desktop(void){
+ clear(colour(WHITE,BLUE));
+ fill(0,0,W,1,' ',colour(WHITE,DARK_GREY));
+ text(1,0,"Windows 96",colour(WHITE,DARK_GREY));
+ text(65,0,"Project Sydney",colour(WHITE,DARK_GREY));
+ /* Program Manager-style groups and Windows 95-style desktop/taskbar. */
+ text(2,2,"Program Manager",colour(WHITE,BLUE));
+ box(2,4,36,9,"Main");
+ text(4,6,"[1] Paint",colour(BLACK,LIGHT_GREY));
+ text(4,7,"[2] Notepad",colour(BLACK,LIGHT_GREY));
+ text(4,8,"[3] File Manager",colour(BLACK,LIGHT_GREY));
+ text(4,9,"[4] Control Panel",colour(BLACK,LIGHT_GREY));
+ text(4,10,"[5] Clock",colour(BLACK,LIGHT_GREY));
+ box(42,4,34,9,"Accessories");
+ text(44,6,"[6] Sound Settings",colour(BLACK,LIGHT_GREY));
+ text(44,7,"[7] Screen Saver",colour(BLACK,LIGHT_GREY));
+ text(44,8,"[8] About Windows 96",colour(BLACK,LIGHT_GREY));
+ text(44,10,"[C] Clouds",colour(BLACK,LIGHT_GREY));
+ text(44,11,"[H] HelloWeen",colour(BLACK,LIGHT_GREY));
+ text(2,15,"Welcome to Windows 96",colour(WHITE,BLUE));
+ text(2,17,"A 32-bit x86 desktop operating system.",colour(LIGHT_CYAN,BLUE));
+ text(2,18,"Use the numbered shortcuts to open a program.",colour(LIGHT_CYAN,BLUE));
+ text(2,20,"Inspired by Windows 95 and Windows NT 3.51.",colour(LIGHT_CYAN,BLUE));
+ fill(0,23,W,2,' ',colour(BLACK,LIGHT_GREY));
+ fill(1,23,9,1,' ',colour(WHITE,BLUE));
+ text(2,23,"Start",colour(WHITE,BLUE));
+ text(12,23,"Windows 96",colour(BLACK,LIGHT_GREY));
+ text(68,23,"Ready",colour(BLACK,LIGHT_GREY));
+ text(1,24,"Select a program with its keyboard shortcut.",colour(BLACK,LIGHT_GREY));
 }
-
-
-
-
-static uint8_t make_colour(uint8_t foreground, uint8_t background) {
-    return (uint8_t)(foreground | (background << 4));
+static char read_key(void){
+ static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'','`',0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
+ if(!(inb(0x64)&1)||(inb(0x64)&0x20))return 0;
+ uint8_t sc=inb(0x60);if(sc&0x80||sc>=128)return 0;
+ if(sc==0x3C)return 2;if(sc==0x3D)return 3;
+ return keys[sc];
 }
-
-static void put_cell(size_t x, size_t y, char c, uint8_t attr) {
-    VGA_MEMORY[y * VGA_WIDTH + x] = (uint16_t)c | ((uint16_t)attr << 8);
-    gfx_cell((unsigned int)x,(unsigned int)y,c,attr);
+void app_page(const char*title){
+ clear(colour(BLACK,LIGHT_GREY));
+ fill(0,0,W,1,' ',colour(WHITE,BLUE));
+ text(1,0,title,colour(WHITE,BLUE));
+ text(76,0,"[X]",colour(WHITE,RED));
+ fill(0,24,W,1,' ',colour(BLACK,LIGHT_GREY));
+ text(1,24,"Windows 96",colour(BLACK,LIGHT_GREY));
+ cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);
+ gfx_window_begin(title);
 }
+void app_print(const char*s){attr=colour(BLACK,LIGHT_GREY);print(s);}
+char app_key(void){for(;;){char k=read_key();if(k)return k;}}
+void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
+int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++)if(inb(0x64)&1){(void)inb(0x60);return 1;}return 0;}
+void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
+void app_sound_test(void){}
 
-static void clear_area(size_t y, size_t rows, uint8_t attr) {
-    for (size_t row = y; row < y + rows && row < VGA_HEIGHT; ++row)
-        for (size_t col = 0; col < VGA_WIDTH; ++col)
-            put_cell(col, row, ' ', attr);
+static void launch(char k){
+ switch(k){
+ case '1':app_paint();break;case '2':app_notepad();break;case '3':app_files();break;
+ case '4':app_control();break;case '5':app_clock();break;case '6':app_sound();break;
+ case '7':app_saver();break;case '8':app_about();break;case 'c':case 'C':app_clouds();break;
+ case 'h':case 'H':app_halloween();break;case 'q':case 'Q':app_calc("12+4");break;
+ }
 }
-
-static void clear_screen(void) {
-    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLUE));
-    gfx_clear();
-    cursor_x = 0;
-    cursor_y = 0;
-}
-
-static void write_at(size_t x, size_t y, const char* text, uint8_t attr) {
-    while (*text && x < VGA_WIDTH) put_cell(x++, y, *text++, attr);
-}
-
-static void print(const char* text) {
-    while (*text) {
-        if (*text == '\n') {
-            cursor_x = 0;
-            ++cursor_y;
-        } else {
-            put_cell(cursor_x, cursor_y, *text, colour);
-            if (++cursor_x >= VGA_WIDTH) { cursor_x = 0; ++cursor_y; }
-        }
-        if (cursor_y >= VGA_HEIGHT) cursor_y = VGA_HEIGHT - 1;
-        ++text;
-    }
-}
-
-static void draw_desktop(void) {
-    clear_screen();
-    gfx_desktop();
-    cursor_x = 0;
-    cursor_y = 0;
-    colour = make_colour(WHITE, BLUE);
-}
-
-static void opl3_write(uint16_t reg, uint8_t value) {
-    uint16_t address_port = (reg & 0x100) ? 0x38A : 0x388;
-    uint16_t data_port = (reg & 0x100) ? 0x38B : 0x389;
-    outb(address_port, (uint8_t)reg);
-    for (volatile int wait = 0; wait < 24; ++wait) { }
-    outb(data_port, value);
-    for (volatile int wait = 0; wait < 72; ++wait) { }
-}
-
-static void opl3_init(void) {
-    /* Enable OPL3 mode and reset both timer flags. */
-    opl3_write(0x04, 0x60);
-    opl3_write(0x04, 0x80);
-    opl3_write(0x105, 0x01);
-
-    /* Set up channel 0 as a simple two-operator FM voice. */
-    opl3_write(0x20, 0x01);
-    opl3_write(0x23, 0x01);
-    opl3_write(0x40, 0x3F);
-    opl3_write(0x43, 0x00);
-    opl3_write(0x60, 0xF2);
-    opl3_write(0x63, 0xF2);
-    opl3_write(0x80, 0x74);
-    opl3_write(0x83, 0x74);
-    opl3_write(0xE0, 0x00);
-    opl3_write(0xE3, 0x00);
-    opl3_write(0xC0, 0x01);
-}
-
-static void opl3_play_a4(void) {
-    /* A4: F-number 580, block 4. */
-    opl3_write(0xA0, 0x44);
-    opl3_write(0xB0, 0x32);
-}
-
-static void opl3_stop(void) {
-    opl3_write(0xB0, 0x12);
-}
-
-static char read_key(void);
-
-static char app_wait_key(void) {
-    for (;;) {
-        if (mouse_poll()) {
-            if (mouse_x >= 710 && mouse_y >= 35 && mouse_y <= 70) return 27;
-        }
-        char key=read_key();
-        if(key) return key;
-    }
-}
-void app_page(const char* title) { clear_screen(); gfx_window_begin(title); colour=make_colour(BLACK,LIGHT_GREY); }
-void app_print(const char* text) { colour=make_colour(BLACK,LIGHT_GREY); print(text); }
-char app_key(void) { return app_wait_key(); }
-void app_write(unsigned int x,unsigned int y,char c,unsigned char attr) { put_cell(x,y,c,attr); }
-int app_wait(unsigned int ticks) { for(volatile unsigned int i=0;i<ticks;i++) { if(inb(0x64)&1) { (void)inb(0x60); return 1; } } return 0; }
-void app_set_desktop(unsigned char fg,unsigned char bg) { desktop_fg=fg; desktop_bg=bg; }
-void app_sound_test(void) { opl3_init(); opl3_play_a4(); for(volatile uint32_t delay=0;delay<12000000;delay++){} opl3_stop(); }
-
-
-static char read_key(void) {
-    static const char keys[128] = {
-        0, 27, '1','2','3','4','5','6','7','8','9','0','-','=','\b',
-        '\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,
-        'a','s','d','f','g','h','j','k','l',';','\'','`',0,'\\',
-        'z','x','c','v','b','n','m',',','.','/',0,'*',0,' '
-    };
-    if (!(inb(0x64) & 1) || (inb(0x64) & 0x20)) return 0;
-    uint8_t scan = inb(0x60);
-    if (scan == 0x3C) return 2;
-    if (scan == 0x3D) return 3;
-    if (scan & 0x80) return 0;
-    if (scan >= 128) return 0;
-    return keys[scan];
-}
-
-void kernel_main(uint32_t magic, uint32_t multiboot_info) {
-    (void)magic;
-    gfx_init(multiboot_info);
-    (void)fs_init();
-    clear_screen();
-    clear_area(0, VGA_HEIGHT, make_colour(LIGHT_GREY, BLACK));
-    write_at(2, 2, "Microsoft(R) Windows 96", make_colour(WHITE, BLACK));
-    write_at(2, 4, "Project Sydney - x86 System Startup", make_colour(LIGHT_GREY, BLACK));
-    write_at(2, 7, "Starting Windows 96...", make_colour(LIGHT_GREY, BLACK));
-    write_at(2, 9, "Loading protected-mode kernel", make_colour(LIGHT_GREY, BLACK));
-    write_at(2, 11, "Initialising video subsystem", make_colour(LIGHT_GREY, BLACK));
-    write_at(2, 13, "System ready.", make_colour(LIGHT_GREEN, BLACK));
-    for (volatile uint32_t delay = 0; delay < 18000000; ++delay) { }
-
-    draw_desktop();
-    mouse_init();
-
-    /* Desktop-first interface: continuously poll the mouse.
-       No command prompt is displayed over the desktop. */
-    for (;;) {
-        if (mouse_poll()) handle_mouse_click();
-        for (volatile unsigned int wait=0; wait<12000; ++wait) { }
-    }
+void kernel_main(uint32_t magic,uint32_t mbi){
+ (void)mbi;
+ if(magic!=0x2BADB002){clear(colour(WHITE,RED));text(2,2,"BOOT ERROR: INVALID MULTIBOOT HANDOFF",colour(WHITE,RED));for(;;)__asm__ volatile("hlt");}
+ (void)fs_init();
+ desktop();
+ for(;;){char k=read_key();if(k) {launch(k);desktop();}}
 }
