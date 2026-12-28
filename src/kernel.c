@@ -246,7 +246,7 @@ void app_page(const char* title) { clear_screen(); colour=make_colour(WHITE,BLUE
 void app_print(const char* text) { colour=make_colour(BLACK,LIGHT_GREY); print(text); }
 char app_key(void) { return app_wait_key(); }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char attr) { put_cell(x,y,c,attr); }
-void app_wait(unsigned int ticks) { for(volatile unsigned int i=0;i<ticks;i++) { if(inb(0x64)&1) { (void)inb(0x60); break; } } }
+int app_wait(unsigned int ticks) { for(volatile unsigned int i=0;i<ticks;i++) { if(inb(0x64)&1) { (void)inb(0x60); return 1; } } return 0; }
 void app_set_desktop(unsigned char fg,unsigned char bg) { desktop_fg=fg; desktop_bg=bg; }
 void app_sound_test(void) { opl3_init(); opl3_play_a4(); for(volatile uint32_t delay=0;delay<12000000;delay++){} opl3_stop(); }
 
