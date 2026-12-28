@@ -69,7 +69,7 @@ static void cursor_hide(void){
  if(cursor_visible){VGA[mouse_y*W+mouse_x]=cursor_saved;cursor_visible=0;}
 }
 static void cursor_draw(void){
- if(!mouse_ready)return;
+ if(!mouse_ready||cursor_visible)return;
  cursor_saved=VGA[mouse_y*W+mouse_x];
  uint8_t a=(uint8_t)(cursor_saved>>8);
  VGA[mouse_y*W+mouse_x]=(uint16_t)0xDB|((uint16_t)((a&0x0F)<<4|(a>>4))<<8);
@@ -148,6 +148,7 @@ static char read_key(void){
  if(!(inb(0x64)&1)||(inb(0x64)&0x20))return 0;
  uint8_t sc=inb(0x60);if(sc&0x80||sc>=128)return 0;return keys[sc];
 }
+static void program_manager(void);
 static void launch_program(unsigned int n){
  switch(n){
  case 1:program_manager();break;case 2:app_paint();break;case 3:app_notepad();break;
@@ -164,7 +165,11 @@ void app_page(const char*title){
 void app_print(const char*s){attr=colour(BLACK,LIGHT_GREY);print(s);}
 char app_key(void){
  for(;;){
-  if(mouse_poll()&&mouse_y==0&&mouse_x>=75)return 27;
+  if(mouse_poll()){
+   if(mouse_y==0&&mouse_x>=75)return 27;
+   if(mouse_y>=23&&mouse_x<10)return 27;
+  }
+  cursor_draw();
   char k=read_key();if(k)return k;
  }
 }
