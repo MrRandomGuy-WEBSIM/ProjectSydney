@@ -59,7 +59,8 @@ void gfx_init(uint32_t mbi) {
 int gfx_active(void){return active;}
 static void rect(unsigned int x,unsigned int y,unsigned int w,unsigned int h,uint32_t c){for(unsigned int yy=y;yy<y+h;yy++)for(unsigned int xx=x;xx<x+w;xx++)pixel(xx,yy,c);}
 void gfx_desktop(void) {
- if(!active)return; origin_x=origin_y=0;
+ if(!active) return;
+ origin_x=origin_y=0;
  rect(0,0,screen_w,screen_h,rgb(1));
  rect(0,0,screen_w,28,rgb(9));
  rect(0,screen_h-34,screen_w,34,rgb(7));
