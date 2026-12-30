@@ -61,8 +61,8 @@ static void set_voice(int v,int program,int velocity,int note){
  int semitone=note-69;
  while(semitone>0){hz=(hz*69433u)>>16;semitone--;}
  while(semitone<0){hz=(hz*61858u)>>16;semitone++;}
- int block=0;while(block<7&&((hz*(1u<<(20-block)))/(49716u<<16))>1023u)block++;
- int fnum=(int)((hz*(1u<<(20-block))+(49716u<<15))/(49716u<<16));
+ int block=0;while(block<7&&divide_u64_u32(hz*(1u<<(20-block)),49716u<<16)>1023u)block++;
+ int fnum=(int)divide_u64_u32(hz*(1u<<(20-block))+(49716u<<15),49716u<<16);
  if(fnum>1023)fnum=1023;
  opl_write(bank+0xA0+ch,(uint8_t)fnum);
  opl_write(bank+0xB0+ch,(uint8_t)(((fnum>>8)&3)|(block<<2)|0x20));
@@ -85,6 +85,19 @@ static uint32_t be32(const uint8_t*p){return ((uint32_t)p[0]<<24)|((uint32_t)p[1
 static uint16_t be16(const uint8_t*p){return (uint16_t)(((uint16_t)p[0]<<8)|p[1]);}
 static uint32_t vlq(const uint8_t*d,size_t end,size_t*pos){
  uint32_t v=0;for(int i=0;i<4&&*pos<end;i++){uint8_t b=d[(*pos)++];v=(v<<7)|(b&0x7F);if(!(b&0x80))break;}return v;
+}
+static uint32_t divide_u64_u32(uint64_t numerator,uint32_t denominator){
+ if(!denominator)return 0;
+ uint64_t remainder=0;
+ uint32_t quotient=0;
+ for(int bit=63;bit>=0;bit--){
+  remainder=(remainder<<1)|((numerator>>(unsigned)bit)&1u);
+  if(remainder>=denominator){
+   remainder-=denominator;
+   if(bit<32)quotient|=(uint32_t)1u<<(unsigned)bit;
+  }
+ }
+ return quotient;
 }
 typedef struct {size_t pos,end;uint32_t tick;uint8_t running,active;} Track;
 static void dispatch_event(const uint8_t*d,size_t end,size_t*pos,uint8_t*running,uint32_t*tempo){
