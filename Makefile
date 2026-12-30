@@ -55,4 +55,4 @@ iso: $(BUILD)/kernel.elf
 	grub-mkrescue -o $(BUILD)/Windows96.iso $(ISO_ROOT)
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf "$(ISO_ROOT)" "$(BUILD)"/*.o "$(BUILD)/kernel.elf" "$(BUILD)/Windows96.iso"
