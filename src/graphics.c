@@ -4,6 +4,7 @@
 static volatile uint32_t *fb;
 static uint32_t pitch, screen_w, screen_h;
 static int active;
+static uint8_t desktop_background=1;
 static unsigned int origin_x, origin_y;
 
 static const uint8_t palette[16][3] = {
@@ -53,10 +54,11 @@ void gfx_init(uint32_t mbi) {
  screen_h=*(uint32_t*)(uintptr_t)(mbi+104);
  uint8_t bpp=*(uint8_t*)(uintptr_t)(mbi+108);
  uint8_t type=*(uint8_t*)(uintptr_t)(mbi+109);
- if(!address||bpp!=32||type!=1||screen_w<640||screen_h<480)return;
+ if(!address||bpp!=32||type!=1||screen_w<800||screen_h<500)return;
  fb=(volatile uint32_t*)(uintptr_t)address; active=1;
 }
 int gfx_active(void){return active;}
+void gfx_set_desktop(uint8_t background){desktop_background=(uint8_t)(background&15);}
 static void rect(unsigned int x,unsigned int y,unsigned int w,unsigned int h,uint32_t c){for(unsigned int yy=y;yy<y+h;yy++)for(unsigned int xx=x;xx<x+w;xx++)pixel(xx,yy,c);}
 
 static void icon_text(unsigned int x,unsigned int y,const char *s,uint32_t colour) {
@@ -110,7 +112,7 @@ void gfx_mouse_draw(int x,int y,int visible) {
 void gfx_desktop(void) {
  if(!active) return;
  origin_x=origin_y=0;
- rect(0,0,screen_w,screen_h,rgb(1));
+ rect(0,0,screen_w,screen_h,rgb(desktop_background));
  rect(0,0,screen_w,28,rgb(9));
  rect(0,screen_h-34,screen_w,34,rgb(7));
  rect(4,screen_h-30,62,26,rgb(1));
@@ -124,16 +126,16 @@ void gfx_window_begin(const char *title) {
  rect(58,38,screen_w-116,screen_h-100,rgb(7));
  rect(58,38,screen_w-116,28,rgb(1));
  /* Classic title-bar close control. */
- rect(screen_w-86,41,20,20,rgb(4));
- rect(screen_w-81,46,10,2,rgb(15));
- rect(screen_w-77,44,2,10,rgb(15));
+ rect(750,41,20,20,rgb(4));
+ rect(755,46,10,2,rgb(15));
+ rect(759,44,2,10,rgb(15));
  unsigned int x=origin_x,y=2;
  while(*title&&x<73){for(int r=0;r<7;r++){uint8_t bits=glyph(*title,r);for(int b=0;b<5;b++)if(bits&(1<<(4-b))){pixel(x*10+1+b*2,y*20+4+r*2,rgb(15));pixel(x*10+2+b*2,y*20+4+r*2,rgb(15));}}x++;title++;}
  rect(64,69,screen_w-128,screen_h-165,rgb(7));
 }
 void gfx_clear(void) {
  if(!active)return;
- rect(0,0,screen_w,screen_h,rgb(1));
+ rect(0,0,screen_w,screen_h,rgb(desktop_background));
 }
 void gfx_cell(unsigned int x,unsigned int y,char c,uint8_t attr) {
  if(!active)return;
