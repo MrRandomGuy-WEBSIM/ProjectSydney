@@ -294,16 +294,17 @@ void app_sound(void){
  for(;;){char k=app_key();if(k==27)return;if(k=='1')app_sound_test();}
 }
 void app_saver(void){
- int x=2,y=4,dx=1,dy=1;app_page("Screen Saver");
- for(int i=0;i<180;i++){
-  app_write((unsigned)x,(unsigned)y,' ',0x70);
+ int x=2,y=4,dx=1,dy=1;
+ app_page("Screen Saver");
+ for(;;){
   app_write((unsigned)x,(unsigned)y,'S',0x0B);
-  if(app_wait(120000)){window_close();return;}
+  app_mouse_show();
+  if(app_wait(120000)){app_write((unsigned)x,(unsigned)y,' ',0x70);window_close();return;}
+  app_write((unsigned)x,(unsigned)y,' ',0x70);
   if(x<=1||x>=76)dx=-dx;
   if(y<=2||y>=20)dy=-dy;
   x+=dx;y+=dy;
  }
- window_close();
 }
 static int enter_folder_name(const char *prompt,char *out,size_t cap){
  app_page("Desktop - New Folder");
