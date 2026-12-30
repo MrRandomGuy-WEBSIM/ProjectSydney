@@ -5,6 +5,7 @@
 extern void app_page(const char *);
 extern void app_print(const char *);
 extern char app_key(void);
+extern char app_key_poll(void);
 extern void app_write(unsigned int,unsigned int,char,unsigned char);
 extern int app_wait(unsigned int);
 extern void app_set_desktop(unsigned char,unsigned char);
@@ -42,6 +43,7 @@ void app_paint(void){
   int mx=0,my=0,buttons=0;
   int clicked=app_mouse_poll(&mx,&my,&buttons);
   if(clicked==2)return;
+  if(app_key_poll()==27)return;
   int inside=(mx>=2&&mx<54&&my>=7&&my<17);
   if(clicked){
    if(my==2){
