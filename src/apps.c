@@ -365,7 +365,7 @@ void app_internet_explorer(void){
  app_print("Type a web address and press ENTER.\n");
  app_print("This browser interface is an early prototype.\n");
  app_print("Internet networking is not available in this build yet.\n");
- app_print("\nESC = close   F1 = home page\n");
+ app_print("\nESC = close   F2 = home page\n");
  for(;;){
   char k=app_key();
   if(k==27)return;
