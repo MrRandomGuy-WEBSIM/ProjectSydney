@@ -190,6 +190,11 @@ void app_page(const char*title){
  cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);window_open(title);
 }
 void app_print(const char*s){attr=colour(BLACK,LIGHT_GREY);print(s);}
+char app_key_poll(void){
+ char k=read_key();
+ if(k==27)window_close();
+ return k;
+}
 char app_key(void){
  for(;;){
   if(mouse_poll()){
