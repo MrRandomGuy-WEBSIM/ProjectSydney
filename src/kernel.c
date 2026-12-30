@@ -188,10 +188,12 @@ char app_key(void){
  for(;;){
   if(mouse_poll()){
    if(window_close_hit(mouse_x,mouse_y)){window_close();return 27;}
-   if(mouse_y>=23&&mouse_x<10)return 27;
+   if(mouse_y>=23&&mouse_x<10){window_close();return 27;}
   }
   cursor_draw();
-  char k=read_key();if(k)return k;
+  char k=read_key();
+  if(k==27){window_close();return 27;}
+  if(k)return k;
  }
 }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
