@@ -3,6 +3,7 @@
 /* Desktop shell: desktop presentation and desktop-level hit testing live here,
    separate from kernel boot and device polling. */
 extern void gfx_desktop(void);
+extern int gfx_active(void);
 
 static unsigned int clouds_rename_stage;
 static const char *clouds_names[3] = {
@@ -28,6 +29,8 @@ void shell_draw_desktop(void) {
 int shell_hit_test(int mouse_x, int mouse_y) {
     if (mouse_y >= 23 && mouse_x < 11)
         return SHELL_HIT_START;
+    if (!gfx_active())
+        return SHELL_HIT_NONE;
     if (mouse_x >= 1 && mouse_x <= 8 && mouse_y >= 2 && mouse_y <= 5)
         return SHELL_HIT_MY_COMPUTER;
     if (mouse_x >= 1 && mouse_x <= 8 && mouse_y >= 6 && mouse_y <= 9)
