@@ -70,7 +70,7 @@ extern const uint8_t nt4_internet[1078];
 extern const uint8_t nt4_news[766];
 static uint16_t ico16_pixel(const uint8_t *ico,unsigned int x,unsigned int y) {
  unsigned int off=ico[18]|((unsigned int)ico[19]<<8)|((unsigned int)ico[20]<<16)|((unsigned int)ico[21]<<24);
- unsigned int palette=off-64;
+ unsigned int palette=off+40;
  unsigned int row=31-y;
  unsigned int packed=ico[off+row*16+x/2];
  unsigned int index=(x&1)?(packed&15):(packed>>4);
@@ -85,10 +85,10 @@ static void draw_nt4_ico(const uint8_t *ico,unsigned int x,unsigned int y,unsign
  for(unsigned int yy=0;yy<size;yy++)for(unsigned int xx=0;xx<size;xx++){
   unsigned int sx=xx*32/size,sy=yy*32/size;
   unsigned int row=31-sy;
-  unsigned int packed=ico[off+row*16+sx/2];
+  unsigned int packed=ico[off+104+row*16+sx/2];
   unsigned int index=(sx&1)?(packed&15):(packed>>4);
   const uint8_t *p=ico+palette+index*4;
-  unsigned int maskoff=off+512+row*4;
+  unsigned int maskoff=off+616+row*4;
   if(ico[maskoff+sx/8]&(0x80>>(sx&7)))continue;
   uint32_t c=((uint32_t)p[2]<<16)|((uint32_t)p[1]<<8)|p[0];
   pixel(x+xx,y+yy,c);

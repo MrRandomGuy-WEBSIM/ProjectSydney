@@ -279,7 +279,7 @@ static void handle_start(void){
    int x=mouse_x,y=mouse_y;
    if(y>=23&&x<10)return;
    if(x>=7&&x<27&&y==11){programs_menu();submenu=1;continue;}
-   if(submenu&&x>=28&&x<56&&y>=12&&y<=20){launch_program((unsigned)(y-11));return;}
+   if(submenu&&x>=28&&x<56&&y>=12&&y<=21){launch_program((unsigned)(y-11));return;}
    if(x>=7&&x<27&&y==13){app_files();return;}
    if(x>=7&&x<27&&y==14){app_control();return;}
    if(x>=7&&x<27&&y==17){app_about();return;}
