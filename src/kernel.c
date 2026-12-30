@@ -165,7 +165,13 @@ static char read_key(void){
  if(sc&0x80||sc>=128)return 0;
  char key=keys[sc];
  if(shift&&key>='a'&&key<='z')key=(char)(key-'a'+'A');
- if(shift&&key=='1')key='!';
+ if(shift){
+  if(key=='1')key='!';
+  else if(key=='8')key='*';
+  else if(key=='9')key='(';
+  else if(key=='0')key=')';
+  else if(key=='=')key='+';
+ }
  return key;
 }
 static void program_manager(void);
