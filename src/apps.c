@@ -165,17 +165,127 @@ void app_clock(void){
  out[i]=0;app_print("PC HARDWARE CLOCK\n\nTIME: ");app_print(out);app_print("\n\nDATE FORMAT: DD/MM/YY");app_pause();
 }
 
-static int read_number(const char **p,int *ok){int sign=1,v=0;if(**p=='-'){sign=-1;(*p)++;}if(**p<'0'||**p>'9'){*ok=0;return 0;}while(**p>='0'&&**p<='9'){v=v*10+(*(*p)++-'0');}return v*sign;}
-void app_calc(const char *s){
- app_page("Sydney Calculator");while(*s==' ')s++;
- int ok=1,a=read_number(&s,&ok);char op=*s++;int b=read_number(&s,&ok);while(*s==' '){s++;}if(*s)ok=0;
- if(!ok){app_print("Usage: CALC 12+4 (integer arithmetic)");app_pause();return;}
- int result=0;if(op=='+')result=a+b;else if(op=='-')result=a-b;else if(op=='*')result=a*b;else if(op=='/'&&b)result=a/b;else ok=0;
- if(!ok){app_print("Unsupported operation or division by zero.");app_pause();return;}
- char digits[16];unsigned int n=0,v;if(result<0){digits[n++]='-';v=(unsigned int)(-(result+1))+1;}else v=(unsigned int)result;
- char rev[12];unsigned int r=0;do{rev[r++]=(char)('0'+v%10);v/=10;}while(v&&r<11);while(r){digits[n++]=rev[--r];}digits[n]=0;
- app_print("RESULT: ");app_print(digits);app_pause();
+typedef struct {const char *cursor;int error;} CalcParser;
+static void calc_spaces(CalcParser *p){while(*p->cursor==' ')p->cursor++;}
+static int32_t calc_expression(CalcParser *p);
+static int32_t calc_primary(CalcParser *p){
+ calc_spaces(p);
+ if(*p->cursor=='('){
+  p->cursor++;
+  int32_t value=calc_expression(p);
+  calc_spaces(p);
+  if(*p->cursor!=')')p->error=1;
+  else p->cursor++;
+  return value;
+ }
+ if(*p->cursor<'0'||*p->cursor>'9'){p->error=1;return 0;}
+ uint32_t value=0;
+ while(*p->cursor>='0'&&*p->cursor<='9'){
+  uint32_t digit=(uint32_t)(*p->cursor-'0');
+  if(value>((uint32_t)INT32_MAX-digit)/10u){p->error=1;return 0;}
+  value=value*10u+digit;
+  p->cursor++;
+ }
+ return (int32_t)value;
 }
+static int32_t calc_factor(CalcParser *p){
+ calc_spaces(p);
+ int negative=0;
+ while(*p->cursor=='+'||*p->cursor=='-'){
+  if(*p->cursor=='-')negative=!negative;
+  p->cursor++;calc_spaces(p);
+ }
+ int32_t value=calc_primary(p);
+ if(negative){
+  if(value==INT32_MIN){p->error=1;return 0;}
+  value=-value;
+ }
+ return value;
+}
+static int32_t calc_term(CalcParser *p){
+ int32_t value=calc_factor(p);
+ while(!p->error){
+  calc_spaces(p);
+  char op=*p->cursor;
+  if(op!='*'&&op!='/')break;
+  p->cursor++;
+  int32_t right=calc_factor(p);
+  if(p->error)break;
+  if(op=='*'){
+   int64_t result=(int64_t)value*(int64_t)right;
+   if(result>INT32_MAX||result<INT32_MIN){p->error=1;break;}
+   value=(int32_t)result;
+  }else{
+   if(right==0||(value==INT32_MIN&&right==-1)){p->error=1;break;}
+   value/=right;
+  }
+ }
+ return value;
+}
+static int32_t calc_expression(CalcParser *p){
+ int32_t value=calc_term(p);
+ while(!p->error){
+  calc_spaces(p);
+  char op=*p->cursor;
+  if(op!='+'&&op!='-')break;
+  p->cursor++;
+  int32_t right=calc_term(p);
+  if(p->error)break;
+  int64_t result=op=='+'?(int64_t)value+right:(int64_t)value-right;
+  if(result>INT32_MAX||result<INT32_MIN){p->error=1;break;}
+  value=(int32_t)result;
+ }
+ return value;
+}
+static void calc_print_number(int32_t result){
+ char digits[16];unsigned int n=0;
+ uint32_t value;
+ if(result<0){digits[n++]='-';value=(uint32_t)(-(result+1))+1u;}
+ else value=(uint32_t)result;
+ char rev[12];unsigned int r=0;
+ do{rev[r++]=(char)('0'+value%10u);value/=10u;}while(value&&r<11);
+ while(r)digits[n++]=rev[--r];
+ digits[n]=0;
+ app_print(digits);
+}
+void app_calc(const char *initial){
+ char expression[64];size_t length=0;
+ app_page("Sydney Calculator");
+ app_print("Enter an integer expression (+ - * / and parentheses).\\n");
+ app_print("ENTER = calculate, ESC = close\\n\\n> ");
+ if(initial){
+  while(initial[length]&&length<sizeof(expression)-1){
+   expression[length]=initial[length];
+   app_write(4+(unsigned)length,5,initial[length],0x70);
+   length++;
+  }
+ }else{
+  for(;;){
+   char k=app_key();
+   if(k==27)return;
+   if(k=='\\n')break;
+   if(k=='\\b'){
+    if(length){length--;app_write(4+(unsigned)length,5,' ',0x70);}
+   }else if(k>=32&&k<=126&&length<sizeof(expression)-1){
+    expression[length]=k;
+    app_write(4+(unsigned)length,5,k,0x70);
+    length++;
+   }
+  }
+ }
+ expression[length]=0;
+ CalcParser parser={expression,0};
+ int32_t result=calc_expression(&parser);
+ calc_spaces(&parser);
+ if(parser.error||*parser.cursor){
+  app_print("\\n\\nInvalid expression, division by zero, or 32-bit overflow.");
+ }else{
+  app_print("\\n\\nRESULT: ");
+  calc_print_number(result);
+ }
+ app_pause();
+}
+
 
 void app_sound(void){
  app_page("Sound Settings");app_print("OPL3 FM SYNTHESISER\n\n1 - Play CLOUDS.MID\nESC - Return\n\nPlace CLOUDS.MID in the FAT16 root directory.\nSome modern PCs do not expose OPL3 hardware.");
