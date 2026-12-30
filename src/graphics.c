@@ -114,9 +114,6 @@ void gfx_desktop(void) {
  origin_x=origin_y=0;
  rect(0,0,screen_w,screen_h,rgb(desktop_background));
  rect(0,0,screen_w,28,rgb(9));
- rect(0,screen_h-34,screen_w,34,rgb(7));
- rect(4,screen_h-30,62,26,rgb(1));
- rect(72,screen_h-29,screen_w-76,24,rgb(7));
  draw_desktop_icons();
 }
 void gfx_window_begin(const char *title) {
