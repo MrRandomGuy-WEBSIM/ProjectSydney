@@ -123,8 +123,8 @@ void app_notepad(void){
   if(k=='\b'){
    if(note_len){
     char removed=note[--note_len];note[note_len]=0;
-    note_cursor(&x,&y);
-    if(removed!='\n')app_write(x,y,' ',0x70);
+    if(removed=='\n')notepad_redraw(&x,&y);
+    else{note_cursor(&x,&y);app_write(x,y,' ',0x70);}
    }
   }else if(k=='\n'){
    if(note_len<sizeof(note)-1){note[note_len++]='\n';note[note_len]=0;x=0;y++;}
