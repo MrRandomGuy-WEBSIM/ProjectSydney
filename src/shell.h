@@ -8,7 +8,7 @@ enum {
     SHELL_HIT_MY_COMPUTER = 4,
     SHELL_HIT_RECYCLE_BIN = 5,
     SHELL_HIT_PAINT = 6,
-    SHELL_HIT_NOTEPAD = 7
+    SHELL_HIT_NOTEPAD = 7,\n    SHELL_HIT_INTERNET_EXPLORER = 8,\n    SHELL_HIT_NEWS = 9
 };
 void shell_draw_desktop(void);
 int shell_hit_test(int mouse_x, int mouse_y);

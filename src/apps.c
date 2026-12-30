@@ -348,3 +348,36 @@ void app_clouds_folder(void){
 void app_about(void){
  app_page("About Project Sydney");app_print("WINDOWS 96\nCODENAME: PROJECT SYDNEY\n\nA 32-BIT X86 OPERATING SYSTEM PROTOTYPE.\nINSPIRED BY WINDOWS 95 AND WINDOWS NT 3.5.\n\nINDEPENDENT HOBBY PROJECT.");app_pause();
 }
+
+
+/* Internet Explorer shell. Network transport is not implemented yet. */
+void app_internet_explorer(void){
+ char address[96]="http://www.microsoft.com/";
+ size_t length=25;
+ app_page("Microsoft Internet Explorer");
+ app_print("File   Edit   View   Favorites   Tools   Help\n");
+ app_print("Back   Forward   Stop   Refresh   Home\n\n");
+ app_print("Address: ");
+ for(size_t i=0;i<length;i++)app_write(11+(unsigned)i,3,address[i],0x70);
+ app_print("\n\n");
+ app_print("Microsoft Internet Explorer\n");
+ app_print("Welcome to the World Wide Web\n\n");
+ app_print("Type a web address and press ENTER.\n");
+ app_print("This browser interface is an early prototype.\n");
+ app_print("Internet networking is not available in this build yet.\n");
+ app_print("\nESC = close   F1 = home page\n");
+ for(;;){
+  char k=app_key();
+  if(k==27)return;
+  if(k==2){length=25;address[length]=0;app_page("Microsoft Internet Explorer");app_print("Address: ");for(size_t i=0;i<length;i++)app_write(11+(unsigned)i,3,address[i],0x70);app_print("\n\nInternet Explorer\nHome page: http://www.microsoft.com/\n\nNetwork access is not available in this build.");continue;}
+  if(k=='\\b'){if(length){length--;app_write(11+(unsigned)length,3,' ',0x70);}continue;}
+  if(k=='\\n'){
+   address[length]=0;
+   app_page("Microsoft Internet Explorer");
+   app_print("Address: ");app_print(address);
+   app_print("\n\nInternet Explorer cannot display this page.\n\nThe network stack and HTTP client are not implemented\nin this Project Sydney build.\n\nThe address has been retained in the address bar.");
+   continue;
+  }
+  if(k>=32&&k<=126&&length<sizeof(address)-1){address[length++]=k;app_write(11+(unsigned)length-1,3,k,0x70);}
+ }
+}

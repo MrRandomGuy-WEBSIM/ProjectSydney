@@ -27,7 +27,7 @@ void gfx_set_desktop(uint8_t);
 #include "shell.h"
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
-void app_clouds_folder(void); void app_about(void); void app_recycle_bin(void);
+void app_clouds_folder(void); void app_about(void); void app_recycle_bin(void); void app_internet_explorer(void);
 int midi_play_clouds(void);
 
 static inline uint8_t inb(uint16_t p){uint8_t v;__asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p));return v;}
@@ -151,7 +151,7 @@ static void programs_menu(void){
  text(28,13,"Paint",colour(BLACK,LIGHT_GREY));text(28,14,"Notepad",colour(BLACK,LIGHT_GREY));
  text(28,15,"File Manager",colour(BLACK,LIGHT_GREY));text(28,16,"Control Panel",colour(BLACK,LIGHT_GREY));
  text(28,17,"Clock",colour(BLACK,LIGHT_GREY));text(28,18,"Sound Settings",colour(BLACK,LIGHT_GREY));
- text(28,19,"Screen Saver",colour(BLACK,LIGHT_GREY));text(28,20,"Calculator",colour(BLACK,LIGHT_GREY));
+ text(28,19,"Screen Saver",colour(BLACK,LIGHT_GREY));text(28,20,"Calculator",colour(BLACK,LIGHT_GREY));\n text(28,21,"Internet Explorer",colour(BLACK,LIGHT_GREY));
 }
 static char read_key(void){
  static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'',0,0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
@@ -179,7 +179,7 @@ static void launch_program(unsigned int n){
  switch(n){
  case 1:program_manager();break;case 2:app_paint();break;case 3:app_notepad();break;
  case 4:app_files();break;case 5:app_control();break;case 6:app_clock();break;
- case 7:app_sound();break;case 8:app_saver();break;case 9:app_calc(NULL);break;
+ case 7:app_sound();break;case 8:app_saver();break;case 9:app_calc(NULL);break;case 10:app_internet_explorer();break;
  }
 }
 void app_page(const char*title){
@@ -304,7 +304,7 @@ void kernel_main(uint32_t magic,uint32_t mbi){
    else if(hit==SHELL_HIT_MY_COMPUTER){app_files();desktop();}
    else if(hit==SHELL_HIT_RECYCLE_BIN){app_recycle_bin();desktop();}
    else if(hit==SHELL_HIT_PAINT){app_paint();desktop();}
-   else if(hit==SHELL_HIT_NOTEPAD){app_notepad();desktop();}
+   else if(hit==SHELL_HIT_NOTEPAD){app_notepad();desktop();}\n   else if(hit==SHELL_HIT_INTERNET_EXPLORER){app_internet_explorer();desktop();}\n   else if(hit==SHELL_HIT_NEWS){app_internet_explorer();desktop();}
   }
   cursor_draw();
  }
