@@ -43,8 +43,10 @@ $(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/apps.o $(BUILD)/
 	$(LD) $(LDFLAGS) -o $@ $^
 
 disk: | $(BUILD)
-	truncate -s 32M $(BUILD)/Windows96-data.img
-	mkfs.fat -F 16 $(BUILD)/Windows96-data.img
+	@if [ ! -f "$(BUILD)/Windows96-data.img" ]; then \
+		truncate -s 32M "$(BUILD)/Windows96-data.img"; \
+		mkfs.fat -F 16 "$(BUILD)/Windows96-data.img"; \
+	fi
 
 iso: $(BUILD)/kernel.elf
 	mkdir -p $(ISO_ROOT)/boot/grub
