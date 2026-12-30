@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stddef.h>
+#include "window.h"
 
 extern void app_page(const char *);
 extern void app_print(const char *);
@@ -40,6 +41,7 @@ void app_paint(void){
  for(;;){
   int mx=0,my=0,buttons=0;
   int clicked=app_mouse_poll(&mx,&my,&buttons);
+  if(clicked==2)return;
   int inside=(mx>=2&&mx<54&&my>=7&&my<17);
   if(clicked){
    if(my==2){
@@ -92,6 +94,12 @@ void app_notepad(void){
  }
 }
 
+void app_recycle_bin(void){
+ app_page("Recycle Bin");
+ app_print("THE RECYCLE BIN IS EMPTY.\n\nDeleted items will appear here when deletion support is added.");
+ app_pause();
+}
+
 void app_files(void){
  app_page("File Manager");
  app_print("MY COMPUTER\n\nC:\\ (FAT16 ROOT)\n");
@@ -136,7 +144,15 @@ void app_sound(void){
 }
 void app_saver(void){
  int x=2,y=4,dx=1,dy=1;app_page("Screen Saver");
- for(int i=0;i<180;i++){app_write((unsigned)x,(unsigned)y,' ',0x70);app_write((unsigned)x,(unsigned)y,'S',0x0B);if(app_wait(120000))return;if(x<=1||x>=76)dx=-dx;if(y<=2||y>=20)dy=-dy;x+=dx;y+=dy;}
+ for(int i=0;i<180;i++){
+  app_write((unsigned)x,(unsigned)y,' ',0x70);
+  app_write((unsigned)x,(unsigned)y,'S',0x0B);
+  if(app_wait(120000)){window_close();return;}
+  if(x<=1||x>=76)dx=-dx;
+  if(y<=2||y>=20)dy=-dy;
+  x+=dx;y+=dy;
+ }
+ window_close();
 }
 static int enter_folder_name(const char *prompt,char *out,size_t cap){
  app_page("Desktop - New Folder");
