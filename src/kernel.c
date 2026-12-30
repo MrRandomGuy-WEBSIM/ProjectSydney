@@ -6,6 +6,7 @@
 #define VGA ((volatile uint16_t*)0xB8000)
 enum { BLACK=0, BLUE=1, GREEN=2, CYAN=3, RED=4, MAGENTA=5, BROWN=6, LIGHT_GREY=7, DARK_GREY=8, LIGHT_BLUE=9, LIGHT_GREEN=10, LIGHT_CYAN=11, LIGHT_RED=12, LIGHT_MAGENTA=13, YELLOW=14, WHITE=15 };
 static uint8_t attr=0x07;
+static uint8_t desktop_fg=WHITE,desktop_bg=BLUE;
 static unsigned int cx,cy;
 static int mouse_x=40,mouse_y=12,mouse_left,mouse_ready;
 static uint8_t mouse_packet[3],mouse_cycle;
@@ -21,11 +22,12 @@ void gfx_mouse_draw(int,int,int);
 void gfx_clear(void);
 void gfx_cell(unsigned int,unsigned int,char,uint8_t);
 void gfx_window_begin(const char*);
+void gfx_set_desktop(uint8_t);
 #include "window.h"
 #include "shell.h"
 void app_control(void); void app_paint(void); void app_notepad(void); void app_files(void);
 void app_clock(void); void app_calc(const char*); void app_sound(void); void app_saver(void);
-void app_clouds_folder(void); void app_about(void);
+void app_clouds_folder(void); void app_about(void); void app_recycle_bin(void);
 int midi_play_clouds(void);
 
 static inline uint8_t inb(uint16_t p){uint8_t v;__asm__ volatile("inb %1,%0":"=a"(v):"Nd"(p));return v;}
@@ -124,7 +126,7 @@ static void taskbar(void){
  text(68,23,"Ready",colour(BLACK,LIGHT_GREY));
 }
 static void desktop(void){
- clear(colour(WHITE,BLUE));
+ clear(colour(desktop_fg,desktop_bg));
  if(gfx_active())shell_draw_desktop();
  taskbar();
 }
@@ -156,6 +158,8 @@ static char read_key(void){
  static int shift;
  if(!(inb(0x64)&1)||(inb(0x64)&0x20))return 0;
  uint8_t sc=inb(0x60);
+ if(sc==0x3C)return 2;
+ if(sc==0x3D)return 3;
  if(sc==0x2A||sc==0x36){shift=1;return 0;}
  if(sc==0xAA||sc==0xB6){shift=0;return 0;}
  if(sc&0x80||sc>=128)return 0;
@@ -175,7 +179,7 @@ static void launch_program(unsigned int n){
 void app_page(const char*title){
  window_close();
  clear(colour(BLACK,LIGHT_GREY));fill(0,0,W,1,' ',colour(WHITE,BLUE));
- text(1,0,title,colour(WHITE,BLUE));text(76,0,"[X]",colour(WHITE,RED));
+ if(!gfx_active()){text(1,0,title,colour(WHITE,BLUE));text(76,0,"[X]",colour(WHITE,RED));}
  fill(0,24,W,1,' ',colour(BLACK,LIGHT_GREY));text(1,24,"Windows 96",colour(BLACK,LIGHT_GREY));
  cx=2;cy=2;attr=colour(BLACK,LIGHT_GREY);window_open(title);
 }
@@ -192,9 +196,27 @@ char app_key(void){
 }
 void app_write(unsigned int x,unsigned int y,char c,unsigned char a){cell(x,y,c,a);}
 void app_mouse_show(void){cursor_draw();}
-int app_mouse_poll(int *x,int *y,int *buttons){ cursor_hide(); int clicked=mouse_poll(); if(x)*x=mouse_x-6; if(y)*y=mouse_y-4; if(buttons)*buttons=mouse_left; return clicked; }
+int app_mouse_poll(int *x,int *y,int *buttons){
+ cursor_hide();
+ int clicked=mouse_poll();
+ if(clicked&&window_close_hit(mouse_x,mouse_y)){
+  window_close();
+  if(x)*x=-1;
+  if(y)*y=-1;
+  if(buttons)*buttons=mouse_left;
+  return 2;
+ }
+ if(x)*x=mouse_x-6;
+ if(y)*y=mouse_y-4;
+ if(buttons)*buttons=mouse_left;
+ return clicked;
+}
 int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++){if(mouse_poll())return 1;if(inb(0x64)&1){(void)inb(0x60);return 1;}}return 0;}
-void app_set_desktop(unsigned char fg,unsigned char bg){(void)fg;(void)bg;}
+void app_set_desktop(unsigned char fg,unsigned char bg){
+ desktop_fg=(uint8_t)(fg&15);
+ desktop_bg=(uint8_t)(bg&15);
+ gfx_set_desktop(desktop_bg);
+}
 void app_sound_test(void){ (void)midi_play_clouds(); }
 
 static void program_manager_draw(void){
@@ -259,6 +281,10 @@ void kernel_main(uint32_t magic,uint32_t mbi){
    if(hit==SHELL_HIT_START){handle_start();desktop();}
    else if(hit==SHELL_HIT_PROGRAM_MANAGER){program_manager();desktop();}
    else if(hit==SHELL_HIT_NEW_FOLDER){app_clouds_folder();desktop();}
+   else if(hit==SHELL_HIT_MY_COMPUTER){app_files();desktop();}
+   else if(hit==SHELL_HIT_RECYCLE_BIN){app_recycle_bin();desktop();}
+   else if(hit==SHELL_HIT_PAINT){app_paint();desktop();}
+   else if(hit==SHELL_HIT_NOTEPAD){app_notepad();desktop();}
   }
   cursor_draw();
  }
