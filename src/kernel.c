@@ -179,7 +179,7 @@ static void launch_program(unsigned int n){
  switch(n){
  case 1:program_manager();break;case 2:app_paint();break;case 3:app_notepad();break;
  case 4:app_files();break;case 5:app_control();break;case 6:app_clock();break;
- case 7:app_sound();break;case 8:app_saver();break;case 9:app_calc("12+4");break;
+ case 7:app_sound();break;case 8:app_saver();break;case 9:app_calc(NULL);break;
  }
 }
 void app_page(const char*title){
@@ -253,7 +253,7 @@ static void program_manager(void){
     if(x>=44&&x<75&&y==10){app_clock();break;}
     if(x>=44&&x<75&&y==12){app_sound();break;}
     if(x>=44&&x<75&&y==14){app_saver();break;}
-    if(x>=44&&x<75&&y==16){app_calc("12+4");break;}
+    if(x>=44&&x<75&&y==16){app_calc(NULL);break;}
    }
    cursor_draw();
    if(read_key()==27)return;
@@ -271,7 +271,7 @@ static void handle_start(void){
    if(x>=7&&x<27&&y==13){app_files();return;}
    if(x>=7&&x<27&&y==14){app_control();return;}
    if(x>=7&&x<27&&y==17){app_about();return;}
-   if(x>=7&&x<27&&y==19){app_calc("12+4");return;}
+   if(x>=7&&x<27&&y==19){app_calc(NULL);return;}
    if(x>=7&&x<27&&y==21){clear(colour(WHITE,BLUE));text(2,2,"It is now safe to turn off your computer.",colour(BLACK,LIGHT_GREY));for(;;)__asm__ volatile("hlt");}
    if(x>=0&&x<6&&y>=8&&y<=22)return;
   }
