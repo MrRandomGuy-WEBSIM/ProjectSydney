@@ -135,7 +135,7 @@ void app_notepad(void){
 
 void app_recycle_bin(void){
  app_page("Recycle Bin");
- app_print("THE RECYCLE BIN IS EMPTY.\n\nDeleted items will appear here when deletion support is added.");
+ app_print("THE RECYCLE BIN IS EMPTY.");
  app_pause();
 }
 
