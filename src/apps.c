@@ -77,20 +77,59 @@ void app_paint(void){
  }
 }
 static char note[512];static size_t note_len;
+static void note_cursor(unsigned int *x,unsigned int *y){
+ *x=2;*y=5;
+ for(size_t i=0;i<note_len;i++){
+  if(note[i]=='\n'){*x=0;(*y)++;}
+  else if(++(*x)>=80){*x=0;(*y)++;}
+ }
+}
+static void notepad_status(const char *message){
+ for(unsigned int i=0;i<72;i++)app_write(i,23,' ',0x70);
+ for(unsigned int i=0;message[i]&&i<72;i++)app_write(i,23,message[i],0x70);
+}
+static void notepad_redraw(unsigned int *x,unsigned int *y){
+ app_page("Sydney Notepad");
+ app_print("F2 = save NOTE.TXT   F3 = load NOTE.TXT   ESC = close\nENTER = newline, BACKSPACE = erase\n\n");
+ app_print(note);
+ note_cursor(x,y);
+}
 void app_notepad(void){
- unsigned int x=0,y=8;
+ unsigned int x=2,y=5;
  app_page("Sydney Notepad");
  app_print("F2 = save NOTE.TXT   F3 = load NOTE.TXT   ESC = close\nENTER = newline, BACKSPACE = erase\n\n");
  int loaded=fs_read("NOTE.TXT",(uint8_t*)note,sizeof(note)-1);
- if(loaded>0){note_len=(size_t)loaded;note[note_len]=0;app_print(note);}else note_len=0;
+ if(loaded>0){note_len=(size_t)loaded;note[note_len]=0;app_print(note);}
+ else{note_len=0;note[0]=0;}
+ note_cursor(&x,&y);
  for(;;){
   char k=app_key();
   if(k==27)return;
-  if(k==2){if(fs_write("NOTE.TXT",(const uint8_t*)note,note_len))app_print("\nSaved NOTE.TXT");else app_print("\nNo writable FAT16 disk found.");continue;}
-  if(k==3){int n=fs_read("NOTE.TXT",(uint8_t*)note,sizeof(note)-1);if(n>=0){note_len=(size_t)n;note[note_len]=0;app_page("Sydney Notepad");app_print("F2 = save NOTE.TXT   F3 = load NOTE.TXT   ESC = close\n\n");app_print(note);}continue;}
-  if(k=='\b'){if(note_len){note_len--;if(x)x--;else if(y>8){y--;x=0;}app_write(x,y,' ',0x70);}}
-  else if(k=='\n'){if(note_len<sizeof(note)-1){note[note_len++]='\n';x=0;y++;}}
-  else if(k>=32&&k<=126&&note_len<sizeof(note)-1&&y<22){note[note_len++]=k;app_write(x,y,k,0x70);if(++x>=72){x=0;y++;}}
+  if(k==2){
+   notepad_status(fs_write("NOTE.TXT",(const uint8_t*)note,note_len)?"Saved NOTE.TXT":"No writable FAT16 disk found.");
+   continue;
+  }
+  if(k==3){
+   int n=fs_read("NOTE.TXT",(uint8_t*)note,sizeof(note)-1);
+   if(n>=0){
+    note_len=(size_t)n;note[note_len]=0;
+    notepad_redraw(&x,&y);
+    notepad_status("Loaded NOTE.TXT");
+   }else notepad_status("NOTE.TXT was not found.");
+   continue;
+  }
+  if(k=='\b'){
+   if(note_len){
+    char removed=note[--note_len];note[note_len]=0;
+    note_cursor(&x,&y);
+    if(removed!='\n')app_write(x,y,' ',0x70);
+   }
+  }else if(k=='\n'){
+   if(note_len<sizeof(note)-1){note[note_len++]='\n';note[note_len]=0;x=0;y++;}
+  }else if(k>=32&&k<=126&&note_len<sizeof(note)-1&&y<22){
+   note[note_len++]=k;note[note_len]=0;app_write(x,y,k,0x70);
+   if(++x>=80){x=0;y++;}
+  }
  }
 }
 
