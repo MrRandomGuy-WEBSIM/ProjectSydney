@@ -224,7 +224,14 @@ int app_mouse_poll(int *x,int *y,int *buttons){
  if(buttons)*buttons=mouse_left;
  return clicked;
 }
-int app_wait(unsigned int ticks){for(volatile unsigned int i=0;i<ticks;i++){if(mouse_poll())return 1;if(inb(0x64)&1){(void)inb(0x60);return 1;}}return 0;}
+int app_wait(unsigned int ticks){
+ int start_x=mouse_x,start_y=mouse_y;
+ for(volatile unsigned int i=0;i<ticks;i++){
+  if(mouse_poll()||mouse_x!=start_x||mouse_y!=start_y)return 1;
+  if(inb(0x64)&1){(void)inb(0x60);return 1;}
+ }
+ return 0;
+}
 void app_set_desktop(unsigned char fg,unsigned char bg){
  desktop_fg=(uint8_t)(fg&15);
  desktop_bg=(uint8_t)(bg&15);
