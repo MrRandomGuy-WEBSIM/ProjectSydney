@@ -61,7 +61,35 @@ int gfx_active(void){return active;}
 void gfx_set_desktop(uint8_t background){desktop_background=(uint8_t)(background&15);}
 static void rect(unsigned int x,unsigned int y,unsigned int w,unsigned int h,uint32_t c){for(unsigned int yy=y;yy<y+h;yy++)for(unsigned int xx=x;xx<x+w;xx++)pixel(xx,yy,c);}
 
-/* The Sydney desktop intentionally has no desktop icons. */
+static void icon_text(unsigned int x,unsigned int y,const char *s,uint32_t colour) {
+ while(*s) { for(int r=0;r<7;r++){uint8_t bits=glyph(*s,r);for(int b=0;b<5;b++)if(bits&(1<<(4-b)))rect(x+b*2,y+r*2,2,2,colour);} x+=12; s++; }
+}
+static void draw_desktop_icons(void) {
+ /* My Computer */
+ rect(24,48,44,29,rgb(15)); rect(28,52,36,21,rgb(9));
+ rect(40,78,12,4,rgb(15)); rect(34,82,24,3,rgb(15));
+ icon_text(16,91,"MY COMPUTER",rgb(15));
+ /* Recycle Bin */
+ rect(31,128,28,31,rgb(15)); rect(34,132,22,23,rgb(9));
+ rect(28,126,34,3,rgb(15)); rect(38,122,14,3,rgb(15));
+ icon_text(20,163,"RECYCLE BIN",rgb(15));
+ /* Paint */
+ rect(112,49,38,30,rgb(15)); rect(116,53,30,22,rgb(6));
+ rect(120,57,6,6,rgb(4)); rect(132,57,6,6,rgb(14)); rect(138,66,6,6,rgb(2));
+ icon_text(111,91,"PAINT",rgb(15));
+ /* Notepad */
+ rect(112,128,34,34,rgb(15)); rect(116,132,26,26,rgb(7));
+ for(int yy=138;yy<155;yy+=6) rect(120,yy,18,2,rgb(1));
+ icon_text(109,165,"NOTEPAD",rgb(15));
+ /* Ordinary desktop folder: the Easter egg is found by renaming it. */
+ rect(116,224,36,28,rgb(14)); rect(119,218,30,6,rgb(14));
+ rect(120,228,28,20,rgb(6));
+ icon_text(108,255,"NEW FOLDER",rgb(15));
+ /* Program Manager */
+ rect(24,230,44,30,rgb(15)); rect(28,234,36,22,rgb(9));
+ rect(32,238,28,3,rgb(15)); rect(32,245,20,3,rgb(15));
+ icon_text(16,278,"PROGRAM MGR",rgb(15));
+}
 static int mouse_drawn;
 static int old_mx,old_my;
 static uint32_t mouse_under[12*18];
@@ -85,6 +113,8 @@ void gfx_desktop(void) {
  if(!active) return;
  origin_x=origin_y=0;
  rect(0,0,screen_w,screen_h,rgb(desktop_background));
+ rect(0,0,screen_w,28,rgb(9));
+ draw_desktop_icons();
 }
 void gfx_window_begin(const char *title) {
  if(!active)return;
