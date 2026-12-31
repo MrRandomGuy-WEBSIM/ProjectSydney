@@ -15,9 +15,7 @@ void window_open(const char *title) {
 
 int window_close_hit(int mouse_x, int mouse_y) {
     if (!active) return 0;
-    if (mouse_y == 0) return mouse_x >= 75;
-    return mouse_x >= 75 && mouse_x <= 76 &&
-           (mouse_y == 2 || mouse_y == 3);
+    return mouse_x >= 77 && mouse_x <= 79 && mouse_y <= 1;
 }
 
 int window_is_open(void) {
