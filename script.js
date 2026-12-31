@@ -20,6 +20,7 @@
   let paused = false;
   let diskImages = null;
   let biosImages = null;
+  let wasmBytes = null;
   let starting = false;
 
   function setStatus(message, ready = false) {
@@ -114,6 +115,64 @@
     return biosImages;
   }
 
+  async function loadWasm() {
+    if (wasmBytes) return wasmBytes;
+
+    setStatus("Downloading v86.wasm…");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    try {
+      const response = await fetch(V86_BUILD_BASE + "v86.wasm", {
+        cache: "force-cache",
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        throw new Error("v86.wasm download returned HTTP " + response.status + ".");
+      }
+
+      const total = Number(response.headers.get("content-length")) || 0;
+      if (!response.body || !response.body.getReader) {
+        const buffer = await response.arrayBuffer();
+        if (!buffer.byteLength) throw new Error("v86.wasm download returned an empty file.");
+        wasmBytes = buffer;
+        setStatus("Initialising v86.wasm (" + formatBytes(buffer.byteLength) + ")…");
+        return wasmBytes;
+      }
+
+      const reader = response.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      while (true) {
+        const result = await reader.read();
+        if (result.done) break;
+        chunks.push(result.value);
+        loaded += result.value.byteLength;
+        setStatus("Downloading v86.wasm — " +
+          (total > 0
+            ? Math.round((loaded / total) * 100) + "% (" + formatBytes(loaded) + " / " + formatBytes(total) + ")"
+            : formatBytes(loaded) + " received"));
+      }
+
+      if (!loaded) throw new Error("v86.wasm download returned an empty file.");
+      const bytes = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      wasmBytes = bytes.buffer;
+      setStatus("Initialising v86.wasm (" + formatBytes(loaded) + ")…");
+      return wasmBytes;
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        throw new Error("v86.wasm download timed out after 60 seconds.");
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   async function startEmulator() {
     if (!diskImages || starting) return;
     const V86Constructor = window.V86 || window.V86Starter;
@@ -127,17 +186,21 @@
     screen.replaceChildren(screenText, screenCanvas);
     try {
       await loadBiosImages();
+      await loadWasm();
     } catch (error) {
-      showError("Could not load the BIOS: " + (error && error.message ? error.message : String(error)));
+      showError("Could not load an emulator component: " + (error && error.message ? error.message : String(error)));
       return;
     }
     if (!starting) return;
-    setStatus("Loading the x86 emulator and disk images…");
+    setStatus("Initialising the x86 emulator and disk images…");
     screenText.textContent = "";
     screenCanvas.style.display = "none";
     try {
       emulator = new V86Constructor({
-        wasm_path: V86_BUILD_BASE + "v86.wasm",
+        wasm_fn: async imports => {
+          const result = await WebAssembly.instantiate(wasmBytes, imports);
+          return result.instance.exports;
+        },
         memory_size: 128 * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
         screen_container: screen,
