@@ -68,17 +68,6 @@ static void icon_text(unsigned int x,unsigned int y,const char *s,uint32_t colou
 extern const uint8_t nt4_folder_closed[1078];
 extern const uint8_t nt4_internet[1078];
 extern const uint8_t nt4_news[766];
-static uint16_t ico16_pixel(const uint8_t *ico,unsigned int x,unsigned int y) {
- unsigned int off=ico[18]|((unsigned int)ico[19]<<8)|((unsigned int)ico[20]<<16)|((unsigned int)ico[21]<<24);
- unsigned int palette=off+40;
- unsigned int row=31-y;
- unsigned int packed=ico[off+row*16+x/2];
- unsigned int index=(x&1)?(packed&15):(packed>>4);
- const uint8_t *p=ico+palette+index*4;
- if(off==22) palette=off-64;
- uint8_t blue=p[0],green=p[1],red=p[2];
- return (uint16_t)(((red>>3)<<11)|((green>>2)<<5)|(blue>>3));
-}
 static void draw_nt4_ico(const uint8_t *ico,unsigned int x,unsigned int y,unsigned int size) {
  unsigned int off=ico[18]|((unsigned int)ico[19]<<8)|((unsigned int)ico[20]<<16)|((unsigned int)ico[21]<<24);
  unsigned int palette=off-64;
@@ -114,7 +103,9 @@ static void draw_desktop_icons(void) {
  /* Ordinary desktop folder: the Easter egg is found by renaming it. */
  rect(116,224,36,28,rgb(14)); rect(119,218,30,6,rgb(14));
  rect(120,228,28,20,rgb(6));
- icon_text(108,255,"NEW FOLDER",rgb(15));\n /* Original Windows NT 4.0 Internet and news icons. */\n draw_nt4_ico(nt4_internet,28,312,32);\n icon_text(19,350,"INTERNET EXPLORER",rgb(15));\n draw_nt4_ico(nt4_news,118,312,32);\n icon_text(119,350,"NEWS",rgb(15));
+ icon_text(108,255,"NEW FOLDER",rgb(15));
+ /* Original Windows NT 4.0 Internet and news icons. */
+ draw_nt4_ico(nt4_internet,28,312,32);\n icon_text(19,350,"INTERNET EXPLORER",rgb(15));\n draw_nt4_ico(nt4_news,118,312,32);\n icon_text(119,350,"NEWS",rgb(15));
  /* Program Manager */
  rect(24,230,44,30,rgb(15)); rect(28,234,36,22,rgb(9));
  rect(32,238,28,3,rgb(15)); rect(32,245,20,3,rgb(15));
