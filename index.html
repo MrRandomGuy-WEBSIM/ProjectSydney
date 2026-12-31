@@ -4,50 +4,107 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#008080">
+  <meta name="description" content="A classic desktop-style x86 virtual computer.">
   <title>Project Sydney — Windows 96</title>
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/v86@0.5.530/build/libv86.js"></script>
-  <script src="script.js" defer></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/v86@0.5.530/build/libv86.js"></script>
+  <script defer src="script.js"></script>
 </head>
 <body>
-  <main class="desktop" aria-label="Project Sydney desktop">
+  <main class="desktop" aria-label="Desktop">
     <nav class="desktop-icons" aria-label="Desktop shortcuts">
-      <div class="desktop-icon"><span class="computer-icon" aria-hidden="true">▣</span><span>My Computer</span></div>
-      <a class="desktop-icon" href="https://www.microsoft.com/" target="_blank" rel="noreferrer">
+      <button class="desktop-icon" type="button" data-action="computer">
+        <span class="computer-icon" aria-hidden="true">▣</span><span>My Computer</span>
+      </button>
+      <a class="desktop-icon" href="https://www.microsoft.com/" target="_blank" rel="noopener noreferrer">
         <img src="assets/nt4/internet.ico" alt=""><span>Internet Explorer</span>
       </a>
-      <div class="desktop-icon"><img src="assets/nt4/news.ico" alt=""><span>Inbox</span></div>
-      <div class="desktop-icon"><img src="assets/nt4/folder_closed.ico" alt=""><span>My Documents</span></div>
+      <button class="desktop-icon" type="button" data-action="inbox">
+        <img src="assets/nt4/news.ico" alt=""><span>Inbox</span>
+      </button>
+      <button class="desktop-icon" type="button" data-action="documents">
+        <img src="assets/nt4/folder_closed.ico" alt=""><span>My Documents</span>
+      </button>
     </nav>
 
-    <section class="app-window" aria-label="Windows 96 virtual machine">
+    <section class="app-window" aria-label="Windows 96 x86 virtual computer">
       <header class="titlebar">
-        <div class="titlebar-brand"><span class="brand-mark" aria-hidden="true">S</span><span>Project Sydney</span></div>
-        <div class="window-controls" aria-hidden="true"><span>_</span><span>□</span><span>×</span></div>
+        <div class="titlebar-brand">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>Project Sydney — x86 Virtual Computer</span>
+        </div>
+        <div class="window-controls">
+          <button type="button" class="window-control" aria-label="Minimise" title="Minimise" data-action="minimise">_</button>
+          <button type="button" class="window-control" aria-label="Maximise" title="Maximise" data-action="maximise">□</button>
+          <button type="button" class="window-control" aria-label="Close" title="Close" data-action="close">×</button>
+        </div>
       </header>
-      <nav class="menubar" aria-label="Window menu"><span>File</span><span>Machine</span><span>View</span><span>Help</span></nav>
+
+      <nav class="menubar" aria-label="Window menu">
+        <details class="menu">
+          <summary>File</summary>
+          <div class="menu-panel">
+            <button type="button" data-action="restart">Restart virtual computer</button>
+            <button type="button" data-action="shutdown">Shut down virtual computer</button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>Machine</summary>
+          <div class="menu-panel">
+            <button type="button" data-action="start">Start / Resume</button>
+            <button type="button" data-action="pause">Pause</button>
+            <button type="button" data-action="restart">Reset</button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>View</summary>
+          <div class="menu-panel">
+            <button type="button" data-action="fullscreen">Full screen</button>
+            <button type="button" data-action="fit">Fit screen</button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>Help</summary>
+          <div class="menu-panel help-panel">
+            <p><strong>Using the virtual computer</strong></p>
+            <p>Click inside the black display to send mouse and keyboard input to the x86 machine. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> to release the mouse.</p>
+            <p>The status line shows the current startup phase and real download progress when the emulator reports it.</p>
+          </div>
+        </details>
+      </nav>
+
       <div class="toolbar">
         <span class="toolbar-label">Windows 96 virtual computer</span>
-        
+        <span class="toolbar-version">x86 · v86 emulator</span>
       </div>
+
       <div class="workspace">
         <div class="screen-frame">
-          <div id="screen" class="screen">
-            <div class="v86-text-screen" aria-label="Emulator text display"></div>
-            <canvas class="v86-graphical-screen" aria-label="Emulator graphics display" style="display:none"></canvas>
+          <div id="screen" class="screen" tabindex="0" aria-label="Virtual computer display">
+            <div class="screen-placeholder" id="screen-placeholder">
+              <div class="placeholder-mark" aria-hidden="true">▣</div>
+              <strong>Starting the x86 virtual computer</strong>
+              <span>The machine display will appear here.</span>
+            </div>
+            <div class="v86-text-screen" aria-label="Text display"></div>
+            <canvas class="v86-graphical-screen" aria-label="Graphics display"></canvas>
           </div>
         </div>
-        <div class="statusbar">
-          <span class="status-light" id="status-light"></span>
-          <span id="status-detail">Preparing the x86 emulator…</span>
-          <span class="status-hint">Click inside the screen to use the mouse and keyboard</span>
+        <div class="statusbar" role="status" aria-live="polite">
+          <span class="status-light" id="status-light" aria-hidden="true"></span>
+          <span id="status-detail">Checking the latest build…</span>
+          <progress id="startup-progress" max="100" value="0" aria-label="Current download progress"></progress>
+          <span id="progress-label" class="progress-label">Preparing</span>
         </div>
+        <div class="status-hint">Click inside the screen to use the mouse and keyboard</div>
       </div>
+
       <footer class="controls">
         <button id="start-button" type="button" disabled>Start</button>
         <button id="pause-button" type="button" disabled>Pause</button>
         <button id="restart-button" type="button" disabled>Restart</button>
-        <span class="file-info">Latest build loads automatically</span>
+        <button id="fullscreen-button" type="button">Full screen</button>
+        <span class="file-info" id="build-info">Checking latest build…</span>
       </footer>
     </section>
 
@@ -57,17 +114,17 @@
           <summary><span class="start-mark">S</span> Start</summary>
           <div class="start-panel">
             <div class="start-banner">Windows 96</div>
-            <div class="start-entry">▣ <span>Programs</span></div>
-            <div class="start-entry">▤ <span>Documents</span></div>
-            <div class="start-entry">⚙ <span>Settings</span></div>
+            <button class="start-entry" type="button" data-action="start">▶ <span>Start / Resume</span></button>
+            <button class="start-entry" type="button" data-action="restart">↻ <span>Restart</span></button>
+            <button class="start-entry" type="button" data-action="fullscreen">□ <span>Full screen</span></button>
             <div class="start-separator"></div>
-            <div class="start-entry">⏻ <span>Shut Down</span></div>
+            <button class="start-entry" type="button" data-action="shutdown">⏻ <span>Shut Down</span></button>
           </div>
         </details>
       </div>
-      <div class="taskbar-divider"></div>
-      <div class="taskbar-task">▣ <span>Project Sydney</span></div>
-      <div class="taskbar-tray"><span class="tray-indicator">◆</span><span>Windows 96</span></div>
+      <div class="taskbar-divider" aria-hidden="true"></div>
+      <div class="taskbar-task"><span aria-hidden="true">▣</span><span>Project Sydney</span></div>
+      <div class="taskbar-tray"><span class="tray-indicator" aria-hidden="true">◆</span><span id="clock">--:--</span></div>
     </footer>
   </main>
 </body>
