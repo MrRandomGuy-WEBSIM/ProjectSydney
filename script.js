@@ -2,7 +2,8 @@
   "use strict";
 
   const REPOSITORY = "MrRandomGuy-WEBSIM/ProjectSydney";
-  const V86_BASE = "https://copy.sh/v86/";
+  const V86_BUILD_BASE = "https://cdn.jsdelivr.net/npm/v86@0.5.530/build/";
+  const V86_BIOS_BASE = "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/";
   const RELEASE_API = "https://api.github.com/repos/" + REPOSITORY + "/releases/tags/latest";
 
   const screen = document.getElementById("screen");
@@ -73,12 +74,12 @@
     screen.replaceChildren();
     try {
       emulator = new V86({
-        wasm_path: V86_BASE + "build/v86.wasm",
+        wasm_path: V86_BUILD_BASE + "v86.wasm",
         memory_size: 128 * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
         screen_container: screen,
-        bios: { url: V86_BASE + "bios/seabios.bin" },
-        vga_bios: { url: V86_BASE + "bios/vgabios.bin" },
+        bios: { url: V86_BIOS_BASE + "seabios.bin" },
+        vga_bios: { url: V86_BIOS_BASE + "vgabios.bin" },
         cdrom: { url: diskImages.isoUrl },
         hda: { url: diskImages.diskUrl },
         boot_order: 0x213,
