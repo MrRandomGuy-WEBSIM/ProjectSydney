@@ -118,59 +118,75 @@
   async function loadWasm() {
     if (wasmBytes) return wasmBytes;
 
-    setStatus("Downloading v86.wasm…");
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
-    try {
-      const response = await fetch(V86_BUILD_BASE + "v86.wasm", {
-        cache: "force-cache",
-        signal: controller.signal
-      });
-      if (!response.ok) {
-        throw new Error("v86.wasm download returned HTTP " + response.status + ".");
-      }
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/v86@0.5.530/build/v86.wasm",
+      "https://unpkg.com/v86@0.5.530/build/v86.wasm"
+    ];
+    let lastError = null;
 
-      const total = Number(response.headers.get("content-length")) || 0;
-      if (!response.body || !response.body.getReader) {
-        const buffer = await response.arrayBuffer();
-        if (!buffer.byteLength) throw new Error("v86.wasm download returned an empty file.");
-        wasmBytes = buffer;
-        setStatus("Initialising v86.wasm (" + formatBytes(buffer.byteLength) + ")…");
+    for (let index = 0; index < sources.length; index += 1) {
+      const source = sources[index];
+      const sourceName = index === 0 ? "jsDelivr" : "unpkg";
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 25000);
+
+      try {
+        setStatus("Downloading v86.wasm from " + sourceName + "…");
+        const response = await fetch(source, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error(sourceName + " returned HTTP " + response.status + ".");
+        }
+
+        const total = Number(response.headers.get("content-length")) || 0;
+        const chunks = [];
+        let loaded = 0;
+
+        if (response.body && response.body.getReader) {
+          const reader = response.body.getReader();
+          while (true) {
+            const result = await reader.read();
+            if (result.done) break;
+            chunks.push(result.value);
+            loaded += result.value.byteLength;
+            setStatus("Downloading v86.wasm from " + sourceName + " — " +
+              (total > 0
+                ? Math.round((loaded / total) * 100) + "% (" + formatBytes(loaded) + " / " + formatBytes(total) + ")"
+                : formatBytes(loaded) + " received"));
+          }
+        } else {
+          const buffer = await response.arrayBuffer();
+          chunks.push(new Uint8Array(buffer));
+          loaded = buffer.byteLength;
+        }
+
+        if (!loaded) throw new Error(sourceName + " returned an empty v86.wasm file.");
+        const bytes = new Uint8Array(loaded);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        wasmBytes = bytes.buffer;
+        setStatus("Initialising v86.wasm (" + formatBytes(loaded) + ")…");
         return wasmBytes;
+      } catch (error) {
+        lastError = error;
+        if (error && error.name === "AbortError") {
+          lastError = new Error(sourceName + " timed out after 25 seconds.");
+        }
+        if (index + 1 < sources.length) {
+          setStatus(sourceName + " stalled; trying the backup v86.wasm source…");
+        }
+      } finally {
+        clearTimeout(timeout);
       }
-
-      const reader = response.body.getReader();
-      const chunks = [];
-      let loaded = 0;
-      while (true) {
-        const result = await reader.read();
-        if (result.done) break;
-        chunks.push(result.value);
-        loaded += result.value.byteLength;
-        setStatus("Downloading v86.wasm — " +
-          (total > 0
-            ? Math.round((loaded / total) * 100) + "% (" + formatBytes(loaded) + " / " + formatBytes(total) + ")"
-            : formatBytes(loaded) + " received"));
-      }
-
-      if (!loaded) throw new Error("v86.wasm download returned an empty file.");
-      const bytes = new Uint8Array(loaded);
-      let offset = 0;
-      for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-      wasmBytes = bytes.buffer;
-      setStatus("Initialising v86.wasm (" + formatBytes(loaded) + ")…");
-      return wasmBytes;
-    } catch (error) {
-      if (error && error.name === "AbortError") {
-        throw new Error("v86.wasm download timed out after 60 seconds.");
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeout);
     }
+
+    throw new Error("Could not download v86.wasm from either source. " +
+      (lastError && lastError.message ? lastError.message : "Check the network connection."));
   }
 
   async function startEmulator() {
