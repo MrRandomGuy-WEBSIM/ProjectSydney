@@ -20,7 +20,6 @@
   let paused = false;
   let diskImages = null;
   let biosImages = null;
-  let wasmBytes = null;
   let starting = false;
 
   function setStatus(message, ready = false) {
@@ -115,40 +114,6 @@
     return biosImages;
   }
 
-  async function loadWasm() {
-    if (wasmBytes) return wasmBytes;
-
-    const source = "https://unpkg.com/v86@0.5.530/build/v86.wasm";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
-
-    try {
-      setStatus("Downloading v86.wasm from unpkg…");
-      const response = await fetch(source, {
-        cache: "no-store",
-        signal: controller.signal
-      });
-      if (!response.ok) {
-        throw new Error("unpkg returned HTTP " + response.status + ".");
-      }
-
-      const buffer = await response.arrayBuffer();
-      if (!buffer.byteLength) {
-        throw new Error("unpkg returned an empty v86.wasm file.");
-      }
-
-      wasmBytes = buffer;
-      setStatus("Initialising v86.wasm (" + formatBytes(buffer.byteLength) + ")…");
-      return wasmBytes;
-    } catch (error) {
-      if (error && error.name === "AbortError") {
-        throw new Error("The unpkg v86.wasm download timed out after 60 seconds.");
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
 
   async function startEmulator() {
     if (!diskImages || starting) return;
@@ -163,7 +128,6 @@
     screen.replaceChildren(screenText, screenCanvas);
     try {
       await loadBiosImages();
-      await loadWasm();
     } catch (error) {
       showError("Could not load an emulator component: " + (error && error.message ? error.message : String(error)));
       return;
@@ -174,10 +138,7 @@
     screenCanvas.style.display = "none";
     try {
       emulator = new V86Constructor({
-        wasm_fn: async imports => {
-          const result = await WebAssembly.instantiate(wasmBytes, imports);
-          return result.instance.exports;
-        },
+        wasm_path: "https://unpkg.com/v86@0.5.530/build/v86.wasm",
         memory_size: 128 * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
         screen_container: screen,
