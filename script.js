@@ -128,7 +128,7 @@
       const source = sources[index];
       const sourceName = index === 0 ? "jsDelivr" : "unpkg";
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25000);
+      const timeout = setTimeout(() => controller.abort(), 30000);
 
       try {
         setStatus("Downloading v86.wasm from " + sourceName + "…");
@@ -140,45 +140,24 @@
           throw new Error(sourceName + " returned HTTP " + response.status + ".");
         }
 
-        const total = Number(response.headers.get("content-length")) || 0;
-        const chunks = [];
-        let loaded = 0;
-
-        if (response.body && response.body.getReader) {
-          const reader = response.body.getReader();
-          while (true) {
-            const result = await reader.read();
-            if (result.done) break;
-            chunks.push(result.value);
-            loaded += result.value.byteLength;
-            setStatus("Downloading v86.wasm from " + sourceName + " — " +
-              (total > 0
-                ? Math.round((loaded / total) * 100) + "% (" + formatBytes(loaded) + " / " + formatBytes(total) + ")"
-                : formatBytes(loaded) + " received"));
-          }
-        } else {
-          const buffer = await response.arrayBuffer();
-          chunks.push(new Uint8Array(buffer));
-          loaded = buffer.byteLength;
+        // Let the browser finish the complete file download. Manually reading
+        // the response stream can stall on some browser/CDN combinations after
+        // the final data chunk has arrived but before the stream closes.
+        const buffer = await response.arrayBuffer();
+        if (!buffer.byteLength) {
+          throw new Error(sourceName + " returned an empty v86.wasm file.");
         }
 
-        if (!loaded) throw new Error(sourceName + " returned an empty v86.wasm file.");
-        const bytes = new Uint8Array(loaded);
-        let offset = 0;
-        for (const chunk of chunks) {
-          bytes.set(chunk, offset);
-          offset += chunk.byteLength;
-        }
-        wasmBytes = bytes.buffer;
-        setStatus("Initialising v86.wasm (" + formatBytes(loaded) + ")…");
+        wasmBytes = buffer;
+        setStatus("Initialising v86.wasm (" + formatBytes(buffer.byteLength) + ")…");
         return wasmBytes;
       } catch (error) {
         lastError = error;
         if (error && error.name === "AbortError") {
-          lastError = new Error(sourceName + " timed out after 25 seconds.");
+          lastError = new Error(sourceName + " timed out after 30 seconds.");
         }
         if (index + 1 < sources.length) {
-          setStatus(sourceName + " stalled; trying the backup v86.wasm source…");
+          setStatus(sourceName + " failed; trying the backup v86.wasm source…");
         }
       } finally {
         clearTimeout(timeout);
