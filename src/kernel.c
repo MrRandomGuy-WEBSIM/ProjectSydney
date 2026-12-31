@@ -15,7 +15,7 @@ static uint16_t cursor_saved;
 static int cursor_visible;
 
 int fs_init(void);
-int gfx_init(uint32_t);
+void gfx_init(uint32_t);
 int gfx_active(void);
 void gfx_desktop(void);
 void gfx_mouse_draw(int,int,int);
