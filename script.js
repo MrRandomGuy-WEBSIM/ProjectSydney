@@ -58,24 +58,55 @@
   }
 
   async function findLatestImages() {
-    setStatus("Checking the latest GitHub Release…");
-    const response = await fetch(RELEASE_API, {
-      headers: { Accept: "application/vnd.github+json" },
-      cache: "no-store"
-    });
-    if (!response.ok) {
-      throw new Error("Could not retrieve the latest release (HTTP " + response.status + ").");
+    const attempts = 6;
+    let lastProblem = "The latest release does not contain both required disk images yet.";
+
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      setStatus(attempt === 1
+        ? "Checking the latest GitHub Release…"
+        : "Waiting for the latest release files… (" + attempt + "/" + attempts + ")");
+
+      try {
+        const response = await fetch(RELEASE_API, {
+          headers: { Accept: "application/vnd.github+json" },
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          lastProblem = "GitHub returned HTTP " + response.status + " while checking the latest release.";
+          if (response.status !== 404 && response.status < 500) {
+            throw new Error(lastProblem);
+          }
+        } else {
+          const release = await response.json();
+          const assets = release.assets || [];
+          const iso = assets.find(asset => asset.name === "Windows96.iso");
+          const disk = assets.find(asset => asset.name === "Windows96-data.img");
+
+          if (iso && disk) {
+            return { isoUrl: iso.browser_download_url, diskUrl: disk.browser_download_url };
+          }
+          lastProblem = "GitHub has not finished publishing Windows96.iso and Windows96-data.img.";
+        }
+      } catch (error) {
+        if (error instanceof TypeError) {
+          lastProblem = "Could not connect to GitHub while checking the latest release.";
+        } else if (error && error.message) {
+          lastProblem = error.message;
+          if (lastProblem.startsWith("GitHub returned HTTP") &&
+              !lastProblem.includes("HTTP 404") &&
+              !lastProblem.includes("HTTP 5")) {
+            throw error;
+          }
+        }
+      }
+
+      if (attempt < attempts) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+      }
     }
 
-    const release = await response.json();
-    const assets = release.assets || [];
-    const iso = assets.find(asset => asset.name === "Windows96.iso");
-    const disk = assets.find(asset => asset.name === "Windows96-data.img");
-
-    if (!iso || !disk) {
-      throw new Error("The latest release is missing Windows96.iso or Windows96-data.img.");
-    }
-    return { isoUrl: iso.browser_download_url, diskUrl: disk.browser_download_url };
+    throw new Error(lastProblem + " Please try again shortly.");
   }
 
   async function loadBiosImages() {
