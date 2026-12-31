@@ -41,7 +41,11 @@ int shell_hit_test(int mouse_x, int mouse_y) {
         return SHELL_HIT_NOTEPAD;
     if (mouse_x >= 10 && mouse_x <= 17 && mouse_y >= 10 && mouse_y <= 13)
         return SHELL_HIT_NEW_FOLDER;
-    if (mouse_x >= 2 && mouse_x <= 8 && mouse_y >= 15 && mouse_y <= 18)\n        return SHELL_HIT_INTERNET_EXPLORER;\n    if (mouse_x >= 10 && mouse_x <= 17 && mouse_y >= 15 && mouse_y <= 18)\n        return SHELL_HIT_NEWS;\n    if (mouse_x >= 1 && mouse_x <= 8 && mouse_y >= 11 && mouse_y <= 14)
+    if (mouse_x >= 2 && mouse_x <= 8 && mouse_y >= 15 && mouse_y <= 18)
+        return SHELL_HIT_INTERNET_EXPLORER;
+    if (mouse_x >= 10 && mouse_x <= 17 && mouse_y >= 15 && mouse_y <= 18)
+        return SHELL_HIT_NEWS;
+    if (mouse_x >= 1 && mouse_x <= 8 && mouse_y >= 11 && mouse_y <= 14)
         return SHELL_HIT_PROGRAM_MANAGER;
     return SHELL_HIT_NONE;
 }
