@@ -9,7 +9,6 @@
   const screen = document.getElementById("screen");
   const screenText = screen.querySelector(".v86-text-screen");
   const screenCanvas = screen.querySelector(".v86-graphical-screen");
-  const status = document.getElementById("status");
   const statusDetail = document.getElementById("status-detail");
   const statusLight = document.getElementById("status-light");
   const startButton = document.getElementById("start-button");
@@ -23,7 +22,6 @@
   let starting = false;
 
   function setStatus(message, ready = false) {
-    if (status) status.textContent = message;
     statusDetail.textContent = message;
     statusLight.classList.toggle("ready", ready);
   }
@@ -93,6 +91,22 @@
         boot_order: 0x213,
         autostart: true,
         disable_speaker: false
+      });
+
+      emulator.add_listener("download-progress", progress => {
+        if (!starting || !progress) return;
+        const name = progress.file_name || "emulator files";
+        if (progress.lengthComputable && progress.total > 0) {
+          const percent = Math.round((progress.loaded / progress.total) * 100);
+          setStatus("Downloading " + name + " — " + percent + "%");
+        } else {
+          const mb = (progress.loaded / (1024 * 1024)).toFixed(1);
+          setStatus("Downloading " + name + " — " + mb + " MB");
+        }
+      });
+      emulator.add_listener("download-error", error => {
+        const name = error && error.file_name ? error.file_name : "a required emulator file";
+        showError("Download failed: " + name + ". Check the connection and reload the page.");
       });
 
       emulator.add_listener("emulator-ready", () => {
