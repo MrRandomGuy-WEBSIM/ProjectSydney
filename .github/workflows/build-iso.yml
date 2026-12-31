@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -23,7 +23,7 @@ jobs:
       - name: Build bootable ISO
         run: make
 
-      - name: Upload ISO
+      - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
           name: Windows96-ISO
@@ -31,3 +31,15 @@ jobs:
             build/Windows96.iso
             build/Windows96-data.img
           if-no-files-found: error
+
+      - name: Publish latest build as a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Windows 96 build
+          body: Automatically updated build of Project Sydney.
+          files: |
+            build/Windows96.iso
+            build/Windows96-data.img
+          overwrite_files: true
+          make_latest: true
