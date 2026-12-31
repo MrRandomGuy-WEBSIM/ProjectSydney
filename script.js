@@ -162,6 +162,14 @@
     }
   }, true);
 
+  window.addEventListener("unhandledrejection", event => {
+    if (starting) {
+      const reason = event.reason;
+      showError("The x86 emulator failed to initialise: " +
+        (reason && reason.message ? reason.message : String(reason)));
+    }
+  });
+
   (async () => {
     try {
       diskImages = await findLatestImages();
