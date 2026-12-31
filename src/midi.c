@@ -35,6 +35,7 @@ static void wait_us(uint32_t us){
  }
 }
 static const uint8_t op_offset[9]={0,1,2,8,9,10,16,17,18};
+static uint32_t divide_u64_u32(uint64_t numerator,uint32_t denominator);
 static const uint8_t patches[16][8]={
  {1,0,0xF2,0xF2,0x24,0x24,0,1},{3,0,0xE2,0xE2,0x34,0x34,0,1},
  {5,1,0xD3,0xE2,0x45,0x35,0,2},{2,0,0xF3,0xD2,0x24,0x35,0,1},
