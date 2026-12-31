@@ -64,15 +64,15 @@
 
   function startEmulator() {
     if (!diskImages) return;
-    if (typeof V86Starter === "undefined") {
-      showError("The v86 emulator library could not be loaded.");
+    if (typeof V86 === "undefined") {
+      showError("The v86 emulator library did not load. Check the browser connection or CDN access.");
       return;
     }
 
     setStatus("Starting Windows 96…");
     screen.replaceChildren();
     try {
-      emulator = new V86Starter({
+      emulator = new V86({
         wasm_path: V86_BASE + "build/v86.wasm",
         memory_size: 128 * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
