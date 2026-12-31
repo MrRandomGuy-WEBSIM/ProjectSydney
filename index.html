@@ -4,37 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#008080">
-  <title>Project Sydney</title>
+  <title>Project Sydney — Windows 96</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://copy.sh/v86/build/libv86.js"></script>
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="app">
-    <header class="titlebar">
-      <div class="titlebar-brand"><span class="brand-mark">S</span><span>Project Sydney</span></div>
-      <span class="titlebar-version">Windows 96</span>
-    </header>
-    <section class="workspace" aria-label="Windows 96 virtual machine">
-      <div class="screen-frame">
-        <div id="screen" class="screen">
-          <div class="boot-placeholder">
-            <div class="boot-logo">96</div>
-            <p id="status">Preparing Windows 96…</p>
+  <main class="desktop" aria-label="Project Sydney desktop">
+    <nav class="desktop-icons" aria-label="Desktop shortcuts">
+      <div class="desktop-icon"><span class="computer-icon">▣</span><span>My Computer</span></div>
+      <a class="desktop-icon" href="https://www.microsoft.com/" target="_blank" rel="noreferrer">
+        <img src="assets/nt4/internet.ico" alt=""><span>Internet Explorer</span>
+      </a>
+      <div class="desktop-icon"><img src="assets/nt4/news.ico" alt=""><span>Inbox</span></div>
+      <div class="desktop-icon"><img src="assets/nt4/folder_closed.ico" alt=""><span>My Documents</span></div>
+    </nav>
+
+    <section class="app-window" aria-label="Windows 96 virtual machine">
+      <header class="titlebar">
+        <div class="titlebar-brand"><span class="brand-mark">S</span><span>Project Sydney</span></div>
+        <div class="window-controls" aria-hidden="true"><span>_</span><span>□</span><span>×</span></div>
+      </header>
+      <nav class="menubar" aria-label="Window menu"><span>File</span><span>Machine</span><span>View</span><span>Help</span></nav>
+      <div class="toolbar">
+        <span class="toolbar-label">Windows 96 virtual computer</span>
+        <span class="toolbar-version">NT 4.0 / Windows 95 style</span>
+      </div>
+      <div class="workspace">
+        <div class="screen-frame">
+          <div id="screen" class="screen">
+            <div class="boot-placeholder">
+              <div class="boot-logo">96</div>
+              <p id="status">Preparing Windows 96…</p>
+            </div>
           </div>
         </div>
+        <div class="statusbar">
+          <span class="status-light" id="status-light"></span>
+          <span id="status-detail">Finding the latest release</span>
+          <span class="status-hint">Click inside the screen to use the mouse and keyboard</span>
+        </div>
       </div>
-      <div class="statusbar">
-        <span class="status-light" id="status-light"></span>
-        <span id="status-detail">Finding the latest release</span>
-        <span class="status-hint">Click inside the screen to use the mouse and keyboard</span>
-      </div>
+      <footer class="controls">
+        <button id="start-button" type="button" disabled>Start</button>
+        <button id="pause-button" type="button" disabled>Pause</button>
+        <button id="restart-button" type="button" disabled>Restart</button>
+        <span class="file-info">Latest build loads automatically</span>
+      </footer>
     </section>
-    <footer class="controls">
-      <button id="start-button" type="button" disabled>Start</button>
-      <button id="pause-button" type="button" disabled>Pause</button>
-      <button id="restart-button" type="button" disabled>Restart</button>
-      <span class="file-info">Automatically loads the latest GitHub Release — no manual downloads</span>
+
+    <footer class="taskbar">
+      <div class="start-menu">
+        <details>
+          <summary><span class="start-mark">S</span> Start</summary>
+          <div class="start-panel">
+            <div class="start-banner">Windows 96</div>
+            <div class="start-entry">▣ <span>Programs</span></div>
+            <div class="start-entry">▤ <span>Documents</span></div>
+            <div class="start-entry">⚙ <span>Settings</span></div>
+            <div class="start-separator"></div>
+            <div class="start-entry">⏻ <span>Shut Down</span></div>
+          </div>
+        </details>
+      </div>
+      <div class="taskbar-divider"></div>
+      <div class="taskbar-task">▣ <span>Project Sydney</span></div>
+      <div class="taskbar-tray"><span class="tray-indicator">◆</span><span>Windows 96</span></div>
     </footer>
   </main>
 </body>
