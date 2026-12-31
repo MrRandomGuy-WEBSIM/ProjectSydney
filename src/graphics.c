@@ -70,7 +70,7 @@ extern const uint8_t nt4_internet[1078];
 extern const uint8_t nt4_news[766];
 static void draw_nt4_ico(const uint8_t *ico,unsigned int x,unsigned int y,unsigned int size) {
  unsigned int off=ico[18]|((unsigned int)ico[19]<<8)|((unsigned int)ico[20]<<16)|((unsigned int)ico[21]<<24);
- unsigned int palette=off-64;
+ unsigned int palette=off+40;
  for(unsigned int yy=0;yy<size;yy++)for(unsigned int xx=0;xx<size;xx++){
   unsigned int sx=xx*32/size,sy=yy*32/size;
   unsigned int row=31-sy;
@@ -137,22 +137,49 @@ void gfx_desktop(void) {
  if(!active) return;
  origin_x=origin_y=0;
  rect(0,0,screen_w,screen_h,rgb(desktop_background));
- rect(0,0,screen_w,28,rgb(9));
  draw_desktop_icons();
 }
 void gfx_window_begin(const char *title) {
  if(!active)return;
+ /* The text UI is 80 by 25 cells at 10 by 20 pixels per cell. Keep
+    the window frame aligned with that logical desktop, not the full
+    VBE mode, so the title buttons line up with mouse hit testing. */
  origin_x=6;origin_y=4;
- rect(54,34,screen_w-108,screen_h-92,rgb(0));
- rect(58,38,screen_w-116,screen_h-100,rgb(7));
- rect(58,38,screen_w-116,28,rgb(1));
- /* Classic title-bar close control. */
- rect(750,41,20,20,rgb(4));
- rect(755,46,10,2,rgb(15));
- rect(759,44,2,10,rgb(15));
- unsigned int x=origin_x,y=2;
- while(*title&&x<73){for(int r=0;r<7;r++){uint8_t bits=glyph(*title,r);for(int b=0;b<5;b++)if(bits&(1<<(4-b))){pixel(x*10+1+b*2,y*20+4+r*2,rgb(15));pixel(x*10+2+b*2,y*20+4+r*2,rgb(15));}}x++;title++;}
- rect(64,69,screen_w-128,screen_h-165,rgb(7));
+ rect(4,4,792,492,0x000000);
+ rect(6,6,788,488,0x00FFFFFF);
+ rect(8,8,784,484,0x00C0C0C0);
+ rect(10,10,780,24,0x00000080);
+
+ /* NT 3.x title-bar controls: minimise, maximise and close. */
+ for(unsigned int bx=704;bx<=748;bx+=22) {
+  rect(bx,12,18,18,0x00C0C0C0);
+  rect(bx,12,18,2,0x00FFFFFF);
+  rect(bx,12,2,18,0x00FFFFFF);
+  rect(bx+16,14,2,16,0x00404040);
+  rect(bx+2,28,16,2,0x00404040);
+ }
+ rect(709,25,8,2,0x00000000);
+ rect(731,17,10,9,0x00000000);
+ rect(733,19,6,5,0x00C0C0C0);
+ rect(753,17,10,2,0x00000000);
+ rect(757,17,2,10,0x00000000);
+ rect(753,25,10,2,0x00000000);
+
+ unsigned int x=16;
+ while(*title&&x<68) {
+  for(int r=0;r<7;r++) {
+   uint8_t bits=glyph(*title,r);
+   for(int b=0;b<5;b++) if(bits&(1<<(4-b))) {
+    rect(x*10+1+b*2,16+r*2,2,2,0x00FFFFFF);
+   }
+  }
+  x++;
+  title++;
+ }
+ /* Recessed client area, as used by classic NT applications. */
+ rect(10,34,780,458,0x00808080);
+ rect(12,36,776,454,0x00FFFFFF);
+ rect(14,38,772,450,0x00C0C0C0);
 }
 void gfx_clear(void) {
  if(!active)return;
