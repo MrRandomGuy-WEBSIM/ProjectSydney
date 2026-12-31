@@ -105,7 +105,10 @@ static void draw_desktop_icons(void) {
  rect(120,228,28,20,rgb(6));
  icon_text(108,255,"NEW FOLDER",rgb(15));
  /* Original Windows NT 4.0 Internet and news icons. */
- draw_nt4_ico(nt4_internet,28,312,32);\n icon_text(19,350,"INTERNET EXPLORER",rgb(15));\n draw_nt4_ico(nt4_news,118,312,32);\n icon_text(119,350,"NEWS",rgb(15));
+ draw_nt4_ico(nt4_internet,28,312,32);
+ icon_text(19,350,"INTERNET EXPLORER",rgb(15));
+ draw_nt4_ico(nt4_news,118,312,32);
+ icon_text(119,350,"NEWS",rgb(15));
  /* Program Manager */
  rect(24,230,44,30,rgb(15)); rect(28,234,36,22,rgb(9));
  rect(32,238,28,3,rgb(15)); rect(32,245,20,3,rgb(15));
