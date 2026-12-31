@@ -32,7 +32,7 @@ button { font: inherit; }
   align-items: center;
   justify-content: flex-start;
   gap: 5px;
-  color: white;
+  color: #fff;
   font-size: 12px;
   line-height: 14px;
   text-align: center;
@@ -41,6 +41,7 @@ button { font: inherit; }
   cursor: default;
 }
 .desktop-icon img, .computer-icon {
+  display: block;
   width: 32px;
   height: 32px;
   object-fit: contain;
@@ -54,7 +55,7 @@ button { font: inherit; }
   text-shadow: none;
 }
 .desktop-icon:focus span, .desktop-icon:hover span {
-  outline: 1px dotted white;
+  outline: 1px dotted #fff;
   background: #000080;
 }
 .app-window {
@@ -73,14 +74,14 @@ button { font: inherit; }
   box-shadow: 2px 2px 0 #000;
 }
 .titlebar {
-  flex: 0 0 28px;
+  flex: 0 0 25px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 3px 4px;
-  color: white;
-  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  padding: 2px 3px;
+  color: #fff;
+  background: #000080;
   font-size: 13px;
   font-weight: 700;
 }
@@ -97,7 +98,7 @@ button { font: inherit; }
   font-size: 12px;
   font-weight: 700;
 }
-.window-controls { display: flex; gap: 3px; }
+.window-controls { display: flex; gap: 2px; }
 .window-controls span {
   display: grid;
   place-items: center;
@@ -111,7 +112,7 @@ button { font: inherit; }
   line-height: 14px;
 }
 .menubar {
-  flex: 0 0 25px;
+  flex: 0 0 24px;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -120,9 +121,8 @@ button { font: inherit; }
   border-bottom: 1px solid #808080;
   font-size: 12px;
 }
-.menubar span:first-child:first-letter { text-decoration: underline; }
 .toolbar {
-  flex: 0 0 29px;
+  flex: 0 0 27px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -130,16 +130,16 @@ button { font: inherit; }
   padding: 0 9px;
   background: #c0c0c0;
   border-bottom: 1px solid #808080;
-  color: #333;
+  color: #222;
   font-size: 11px;
 }
-.toolbar-version { color: #555; }
+.toolbar-version { color: #444; }
 .workspace {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
   flex-direction: column;
-  padding: 10px;
+  padding: 8px;
   background: #c0c0c0;
 }
 .screen-frame {
@@ -162,7 +162,7 @@ button { font: inherit; }
   color: #fff;
   border: 1px solid #222;
 }
-.screen canvas { display: block; max-width: 100%; height: auto; }
+.screen canvas { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 .boot-placeholder { padding: 36px 16px; text-align: center; }
 .boot-logo {
   display: grid;
@@ -170,19 +170,19 @@ button { font: inherit; }
   height: 64px;
   place-items: center;
   margin: 0 auto 18px;
-  color: white;
+  color: #fff;
   background: #000080;
-  border: 3px solid #c0c0c0;
+  border: 2px solid #c0c0c0;
   font-size: 30px;
   font-weight: 700;
 }
 .boot-placeholder p { margin: 0; color: #ddd; font-size: 13px; }
 .statusbar {
-  flex: 0 0 25px;
+  flex: 0 0 24px;
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-top: 7px;
+  margin-top: 6px;
   padding: 3px 6px;
   color: #222;
   background: #c0c0c0;
@@ -199,13 +199,13 @@ button { font: inherit; }
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 7px 9px;
+  padding: 6px 8px;
   background: #c0c0c0;
   border-top: 1px solid #fff;
 }
 .controls button, .start-menu summary {
-  min-height: 26px;
-  padding: 4px 13px;
+  min-height: 25px;
+  padding: 3px 13px;
   color: #111;
   background: #c0c0c0;
   border: 2px solid;
@@ -249,7 +249,7 @@ button { font: inherit; }
   width: 17px;
   height: 17px;
   place-items: center;
-  color: white;
+  color: #fff;
   background: #000080;
   font-size: 11px;
 }
@@ -265,17 +265,17 @@ button { font: inherit; }
   box-shadow: 2px 2px 0 #000;
 }
 .start-banner {
-  padding: 12px 8px;
-  color: white;
-  background: linear-gradient(90deg, #000080, #1084d0);
-  font-size: 17px;
-  font-weight: 700;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
   position: absolute;
   top: 4px;
   bottom: 4px;
   left: 4px;
+  padding: 12px 8px;
+  color: #fff;
+  background: #000080;
+  font-size: 17px;
+  font-weight: 700;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
 }
 .start-entry {
   display: flex;
@@ -286,9 +286,9 @@ button { font: inherit; }
   padding: 5px 7px;
   font-size: 12px;
 }
-.start-entry:hover { color: white; background: #000080; }
-.start-separator { height: 1px; margin: 4px 4px 4px 46px; background: #808080; border-bottom: 1px solid white; }
-.taskbar-divider { height: 27px; border-left: 1px solid #808080; border-right: 1px solid white; }
+.start-entry:hover { color: #fff; background: #000080; }
+.start-separator { height: 1px; margin: 4px 4px 4px 46px; background: #808080; border-bottom: 1px solid #fff; }
+.taskbar-divider { height: 27px; border-left: 1px solid #808080; border-right: 1px solid #fff; }
 .taskbar-task {
   display: flex;
   min-width: 170px;
