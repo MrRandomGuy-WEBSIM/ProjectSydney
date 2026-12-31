@@ -86,8 +86,8 @@
         screen_container: screen,
         bios: { url: V86_BIOS_BASE + "seabios.bin" },
         vga_bios: { url: V86_BIOS_BASE + "vgabios.bin" },
-        cdrom: { url: diskImages.isoUrl },
-        hda: { url: diskImages.diskUrl },
+        cdrom: { url: diskImages.isoUrl, async: true, size: 12976128 },
+        hda: { url: diskImages.diskUrl, async: true, size: 33554432 },
         boot_order: 0x213,
         autostart: true,
         disable_speaker: false
