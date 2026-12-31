@@ -141,13 +141,13 @@
         if (!starting || !progress) return;
         const name = progress.file_name || "emulator files";
         if (progress.lengthComputable && progress.total > 0) {
-          const percent = Math.round((progress.loaded / progress.total) * 100);
-          setStatus("Downloading " + name + " — " + percent + "% (" +
+          const percent = Math.min(99, Math.round((progress.loaded / progress.total) * 100));
+          setStatus("Initialising — " + name + " " + percent + "% (" +
             formatBytes(progress.loaded) + " / " + formatBytes(progress.total) + ")");
         } else if (progress.loaded > 0) {
-          setStatus("Downloading " + name + " — " + formatBytes(progress.loaded) + " received");
+          setStatus("Initialising — " + name + " (" + formatBytes(progress.loaded) + " received)");
         } else {
-          setStatus("Preparing " + name + "…");
+          setStatus("Initialising — preparing " + name + "…");
         }
       });
       emulator.add_listener("download-error", error => {
@@ -159,7 +159,7 @@
         starting = false;
         running = true;
         paused = false;
-        setStatus("Emulator ready — booting Project Sydney…", true);
+        setStatus("Initialising — 100% (emulator ready)", true);
         setControls();
       });
       emulator.add_listener("emulator-started", () => {
