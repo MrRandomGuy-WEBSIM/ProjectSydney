@@ -7,7 +7,6 @@
   <title>Project Sydney</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://copy.sh/v86/build/libv86.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -27,7 +26,7 @@
       </div>
       <div class="statusbar">
         <span class="status-light" id="status-light"></span>
-        <span id="status-detail">Finding the latest build</span>
+        <span id="status-detail">Finding the latest release</span>
         <span class="status-hint">Click inside the screen to use the mouse and keyboard</span>
       </div>
     </section>
@@ -35,7 +34,7 @@
       <button id="start-button" type="button" disabled>Start</button>
       <button id="pause-button" type="button" disabled>Pause</button>
       <button id="restart-button" type="button" disabled>Restart</button>
-      <span class="file-info">Loads the latest build artifact — no ISO/IMG copies in the repository</span>
+      <span class="file-info">Automatically loads the latest GitHub Release — no manual downloads</span>
     </footer>
   </main>
 </body>
