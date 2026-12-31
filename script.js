@@ -3,7 +3,7 @@
 
   const REPOSITORY = "MrRandomGuy-WEBSIM/ProjectSydney";
   const V86_BUILD_BASE = "https://cdn.jsdelivr.net/npm/v86@0.5.530/build/";
-  const V86_BIOS_BASE = "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/";
+  const V86_BIOS_BASE = "https://raw.githubusercontent.com/copy/v86/master/bios/";
   const RELEASE_API = "https://api.github.com/repos/" + REPOSITORY + "/releases/tags/latest";
 
   const screen = document.getElementById("screen");
@@ -19,6 +19,7 @@
   let running = false;
   let paused = false;
   let diskImages = null;
+  let biosImages = null;
   let starting = false;
 
   function setStatus(message, ready = false) {
@@ -65,7 +66,43 @@
     return { isoUrl: iso.browser_download_url, diskUrl: disk.browser_download_url };
   }
 
-  function startEmulator() {
+  async function loadBiosImages() {
+    if (biosImages) return biosImages;
+
+    async function loadOne(fileName, label) {
+      setStatus("Downloading " + label + "…");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30000);
+      try {
+        const response = await fetch(V86_BIOS_BASE + fileName, {
+          cache: "force-cache",
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error(label + " download returned HTTP " + response.status + ".");
+        }
+        const buffer = await response.arrayBuffer();
+        if (!buffer.byteLength) {
+          throw new Error(label + " download returned an empty file.");
+        }
+        return buffer;
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          throw new Error(label + " download timed out after 30 seconds.");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    const vga = await loadOne("vgabios.bin", "VGA BIOS");
+    const system = await loadOne("seabios.bin", "SeaBIOS");
+    biosImages = { vga, system };
+    return biosImages;
+  }
+
+  async function startEmulator() {
     if (!diskImages || starting) return;
     const V86Constructor = window.V86 || window.V86Starter;
     if (typeof V86Constructor !== "function") {
@@ -74,8 +111,16 @@
     }
 
     starting = true;
-    setStatus("Loading the x86 emulator, BIOS and disk images…");
+    setControls();
     screen.replaceChildren(screenText, screenCanvas);
+    try {
+      await loadBiosImages();
+    } catch (error) {
+      showError("Could not load the BIOS: " + (error && error.message ? error.message : String(error)));
+      return;
+    }
+    if (!starting) return;
+    setStatus("Loading the x86 emulator and disk images…");
     screenText.textContent = "";
     screenCanvas.style.display = "none";
     try {
@@ -84,8 +129,8 @@
         memory_size: 128 * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
         screen_container: screen,
-        bios: { url: V86_BIOS_BASE + "seabios.bin" },
-        vga_bios: { url: V86_BIOS_BASE + "vgabios.bin" },
+        bios: { buffer: biosImages.system },
+        vga_bios: { buffer: biosImages.vga },
         cdrom: { url: diskImages.isoUrl },
         hda: { url: diskImages.diskUrl, async: true, size: 33554432 },
         boot_order: 0x213,
