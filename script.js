@@ -27,6 +27,18 @@
     statusLight.classList.toggle("ready", ready);
   }
 
+  function formatBytes(bytes) {
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let value = Math.max(0, bytes);
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit += 1;
+    }
+    const decimals = unit === 0 ? 0 : 1;
+    return value.toFixed(decimals) + " " + units[unit];
+  }
+
   function setControls() {
     startButton.disabled = !diskImages || running || starting;
     pauseButton.disabled = !emulator || (!running && !paused);
@@ -143,10 +155,10 @@
         const name = progress.file_name || "emulator files";
         if (progress.lengthComputable && progress.total > 0) {
           const percent = Math.round((progress.loaded / progress.total) * 100);
-          setStatus("Downloading " + name + " — " + percent + "%");
+          setStatus("Downloading " + name + " — " + percent + "% (" +
+            formatBytes(progress.loaded) + " / " + formatBytes(progress.total) + ")");
         } else if (progress.loaded > 0) {
-          const mb = (progress.loaded / (1024 * 1024)).toFixed(1);
-          setStatus("Downloading " + name + " — " + mb + " MB received");
+          setStatus("Downloading " + name + " — " + formatBytes(progress.loaded) + " received");
         } else {
           setStatus("Preparing " + name + "…");
         }
