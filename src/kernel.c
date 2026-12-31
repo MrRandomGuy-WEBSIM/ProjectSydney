@@ -15,7 +15,7 @@ static uint16_t cursor_saved;
 static int cursor_visible;
 
 int fs_init(void);
-void gfx_init(uint32_t);
+int gfx_init(uint32_t);
 int gfx_active(void);
 void gfx_desktop(void);
 void gfx_mouse_draw(int,int,int);
@@ -151,7 +151,8 @@ static void programs_menu(void){
  text(28,13,"Paint",colour(BLACK,LIGHT_GREY));text(28,14,"Notepad",colour(BLACK,LIGHT_GREY));
  text(28,15,"File Manager",colour(BLACK,LIGHT_GREY));text(28,16,"Control Panel",colour(BLACK,LIGHT_GREY));
  text(28,17,"Clock",colour(BLACK,LIGHT_GREY));text(28,18,"Sound Settings",colour(BLACK,LIGHT_GREY));
- text(28,19,"Screen Saver",colour(BLACK,LIGHT_GREY));text(28,20,"Calculator",colour(BLACK,LIGHT_GREY));\n text(28,21,"Internet Explorer",colour(BLACK,LIGHT_GREY));
+ text(28,19,"Screen Saver",colour(BLACK,LIGHT_GREY));text(28,20,"Calculator",colour(BLACK,LIGHT_GREY));
+ text(28,21,"Internet Explorer",colour(BLACK,LIGHT_GREY));
 }
 static char read_key(void){
  static const char keys[128]={0,27,'1','2','3','4','5','6','7','8','9','0','-','=','\b','\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,'a','s','d','f','g','h','j','k','l',';','\'',0,0,'\\','z','x','c','v','b','n','m',',','.','/',0,'*',0,' '};
@@ -304,7 +305,9 @@ void kernel_main(uint32_t magic,uint32_t mbi){
    else if(hit==SHELL_HIT_MY_COMPUTER){app_files();desktop();}
    else if(hit==SHELL_HIT_RECYCLE_BIN){app_recycle_bin();desktop();}
    else if(hit==SHELL_HIT_PAINT){app_paint();desktop();}
-   else if(hit==SHELL_HIT_NOTEPAD){app_notepad();desktop();}\n   else if(hit==SHELL_HIT_INTERNET_EXPLORER){app_internet_explorer();desktop();}\n   else if(hit==SHELL_HIT_NEWS){app_internet_explorer();desktop();}
+   else if(hit==SHELL_HIT_NOTEPAD){app_notepad();desktop();}
+   else if(hit==SHELL_HIT_INTERNET_EXPLORER){app_internet_explorer();desktop();}
+   else if(hit==SHELL_HIT_NEWS){app_internet_explorer();desktop();}
   }
   cursor_draw();
  }
