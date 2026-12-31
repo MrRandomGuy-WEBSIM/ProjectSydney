@@ -30,6 +30,9 @@ $(BUILD)/apps.o: src/apps.c | $(BUILD)
 $(BUILD)/graphics.o: src/graphics.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+$(BUILD)/nt4_icons.o: assets/nt4_icons.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
 $(BUILD)/fs.o: src/fs.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
