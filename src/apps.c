@@ -253,8 +253,8 @@ static void calc_print_number(int32_t result){
 void app_calc(const char *initial){
  char expression[64];size_t length=0;
  app_page("Sydney Calculator");
- app_print("Enter an integer expression (+ - * / and parentheses).\\n");
- app_print("ENTER = calculate, ESC = close\\n\\n> ");
+ app_print("Enter an integer expression (+ - * / and parentheses).\n");
+ app_print("ENTER = calculate, ESC = close\n\n> ");
  if(initial){
   while(initial[length]&&length<sizeof(expression)-1){
    expression[length]=initial[length];
@@ -265,8 +265,8 @@ void app_calc(const char *initial){
   for(;;){
    char k=app_key();
    if(k==27)return;
-   if(k=='\\n')break;
-   if(k=='\\b'){
+   if(k=='\n')break;
+   if(k=='\b'){
     if(length){length--;app_write(4+(unsigned)length,5,' ',0x70);}
    }else if(k>=32&&k<=126&&length<sizeof(expression)-1){
     expression[length]=k;
@@ -280,9 +280,9 @@ void app_calc(const char *initial){
  int32_t result=calc_expression(&parser);
  calc_spaces(&parser);
  if(parser.error||*parser.cursor){
-  app_print("\\n\\nInvalid expression, division by zero, or 32-bit overflow.");
+  app_print("\n\nInvalid expression, division by zero, or 32-bit overflow.");
  }else{
-  app_print("\\n\\nRESULT: ");
+  app_print("\n\nRESULT: ");
   calc_print_number(result);
  }
  app_pause();
@@ -370,8 +370,8 @@ void app_internet_explorer(void){
   char k=app_key();
   if(k==27)return;
   if(k==2){length=25;address[length]=0;app_page("Microsoft Internet Explorer");app_print("Address: ");for(size_t i=0;i<length;i++)app_write(11+(unsigned)i,3,address[i],0x70);app_print("\n\nInternet Explorer\nHome page: http://www.microsoft.com/\n\nNetwork access is not available in this build.");continue;}
-  if(k=='\\b'){if(length){length--;app_write(11+(unsigned)length,3,' ',0x70);}continue;}
-  if(k=='\\n'){
+  if(k=='\b'){if(length){length--;app_write(11+(unsigned)length,3,' ',0x70);}continue;}
+  if(k=='\n'){
    address[length]=0;
    app_page("Microsoft Internet Explorer");
    app_print("Address: ");app_print(address);
