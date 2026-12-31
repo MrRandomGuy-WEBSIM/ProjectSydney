@@ -18,25 +18,28 @@
   let running = false;
   let paused = false;
   let diskImages = null;
+  let starting = false;
 
   function setStatus(message, ready = false) {
-    status.textContent = message;
+    if (status) status.textContent = message;
     statusDetail.textContent = message;
     statusLight.classList.toggle("ready", ready);
   }
 
   function setControls() {
-    startButton.disabled = !diskImages || running;
+    startButton.disabled = !diskImages || running || starting;
     pauseButton.disabled = !emulator || (!running && !paused);
     pauseButton.textContent = paused ? "Resume" : "Pause";
-    restartButton.disabled = !diskImages;
+    restartButton.disabled = !diskImages || starting;
   }
 
   function showError(message) {
+    starting = false;
+    running = false;
     setStatus(message);
     const note = document.createElement("p");
     note.className = "error-note";
-    note.textContent = message + " Check that the latest GitHub Actions build succeeded and published both release files.";
+    note.textContent = message;
     screen.replaceChildren(note);
     setControls();
   }
@@ -48,7 +51,7 @@
       cache: "no-store"
     });
     if (!response.ok) {
-      throw new Error("Could not find the latest release (HTTP " + response.status + ").");
+      throw new Error("Could not retrieve the latest release (HTTP " + response.status + ").");
     }
 
     const release = await response.json();
@@ -57,23 +60,24 @@
     const disk = assets.find(asset => asset.name === "Windows96-data.img");
 
     if (!iso || !disk) {
-      throw new Error("The latest release does not contain both Windows96.iso and Windows96-data.img.");
+      throw new Error("The latest release is missing Windows96.iso or Windows96-data.img.");
     }
-
     return { isoUrl: iso.browser_download_url, diskUrl: disk.browser_download_url };
   }
 
   function startEmulator() {
-    if (!diskImages) return;
-    if (typeof V86 === "undefined") {
-      showError("The v86 emulator library did not load. Check the browser connection or CDN access.");
+    if (!diskImages || starting) return;
+    const V86Constructor = window.V86 || window.V86Starter;
+    if (typeof V86Constructor !== "function") {
+      showError("The v86 JavaScript library did not load. The page could not find its V86 constructor.");
       return;
     }
 
-    setStatus("Starting Windows 96…");
+    starting = true;
+    setStatus("Loading the x86 emulator, BIOS and disk images…");
     screen.replaceChildren();
     try {
-      emulator = new V86({
+      emulator = new V86Constructor({
         wasm_path: V86_BUILD_BASE + "v86.wasm",
         memory_size: 128 * 1024 * 1024,
         vga_memory_size: 8 * 1024 * 1024,
@@ -88,25 +92,27 @@
       });
 
       emulator.add_listener("emulator-ready", () => {
+        starting = false;
         running = true;
         paused = false;
-        setStatus("Windows 96 is running", true);
+        setStatus("Emulator ready — booting Project Sydney…", true);
         setControls();
       });
       emulator.add_listener("emulator-started", () => {
+        starting = false;
         running = true;
         paused = false;
-        setStatus("Windows 96 is running", true);
+        setStatus("Project Sydney is running", true);
         setControls();
       });
       emulator.add_listener("emulator-stopped", () => {
         running = false;
-        setStatus(paused ? "Emulator paused" : "Emulator stopped");
+        if (!paused) setStatus("The emulator stopped.");
         setControls();
       });
       setControls();
     } catch (error) {
-      showError("Could not start the emulator: " + error.message);
+      showError("Could not create the x86 emulator: " + (error && error.message ? error.message : String(error)));
     }
   }
 
@@ -118,7 +124,7 @@
     emulator.run();
     running = true;
     paused = false;
-    setStatus("Windows 96 is running", true);
+    setStatus("Project Sydney is running", true);
     setControls();
   });
 
@@ -128,7 +134,7 @@
       emulator.run();
       running = true;
       paused = false;
-      setStatus("Windows 96 is running", true);
+      setStatus("Project Sydney is running", true);
     } else {
       paused = true;
       running = false;
@@ -146,14 +152,19 @@
     startEmulator();
   });
 
+  window.addEventListener("error", event => {
+    if (event.target && event.target.tagName === "SCRIPT") {
+      showError("The v86 library script could not be downloaded. Check CDN access and reload the page.");
+    }
+  }, true);
+
   (async () => {
     try {
       diskImages = await findLatestImages();
-      setStatus("Latest release found. Starting emulator…", true);
       setControls();
       startEmulator();
     } catch (error) {
-      showError(error.message);
+      showError(error && error.message ? error.message : String(error));
     }
   })();
 })();
