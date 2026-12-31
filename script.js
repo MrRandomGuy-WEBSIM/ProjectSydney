@@ -7,6 +7,8 @@
   const RELEASE_API = "https://api.github.com/repos/" + REPOSITORY + "/releases/tags/latest";
 
   const screen = document.getElementById("screen");
+  const screenText = screen.querySelector(".v86-text-screen");
+  const screenCanvas = screen.querySelector(".v86-graphical-screen");
   const status = document.getElementById("status");
   const statusDetail = document.getElementById("status-detail");
   const statusLight = document.getElementById("status-light");
@@ -75,7 +77,9 @@
 
     starting = true;
     setStatus("Loading the x86 emulator, BIOS and disk images…");
-    screen.replaceChildren();
+    screen.replaceChildren(screenText, screenCanvas);
+    screenText.textContent = "";
+    screenCanvas.style.display = "none";
     try {
       emulator = new V86Constructor({
         wasm_path: V86_BUILD_BASE + "v86.wasm",
