@@ -99,9 +99,11 @@
         if (progress.lengthComputable && progress.total > 0) {
           const percent = Math.round((progress.loaded / progress.total) * 100);
           setStatus("Downloading " + name + " — " + percent + "%");
-        } else {
+        } else if (progress.loaded > 0) {
           const mb = (progress.loaded / (1024 * 1024)).toFixed(1);
-          setStatus("Downloading " + name + " — " + mb + " MB");
+          setStatus("Downloading " + name + " — " + mb + " MB received");
+        } else {
+          setStatus("Preparing " + name + "…");
         }
       });
       emulator.add_listener("download-error", error => {
