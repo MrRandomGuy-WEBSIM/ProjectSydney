@@ -144,14 +144,14 @@ void gfx_window_begin(const char *title) {
  /* The text UI is 80 by 25 cells at 10 by 20 pixels per cell. Keep
     the window frame aligned with that logical desktop, not the full
     VBE mode, so the title buttons line up with mouse hit testing. */
- origin_x=6;origin_y=4;
- rect(4,4,792,492,0x000000);
- rect(6,6,788,488,0x00FFFFFF);
- rect(8,8,784,484,0x00C0C0C0);
- rect(10,10,780,24,0x00000080);
+ origin_x=0;origin_y=1;
+ rect(4,4,812,492,0x000000);
+ rect(6,6,808,488,0x00FFFFFF);
+ rect(8,8,804,484,0x00C0C0C0);
+ rect(10,10,800,24,0x00000080);
 
  /* NT 3.x title-bar controls: minimise, maximise and close. */
- for(unsigned int bx=704;bx<=748;bx+=22) {
+ for(unsigned int bx=728;bx<=772;bx+=22) {
   rect(bx,12,18,18,0x00C0C0C0);
   rect(bx,12,18,2,0x00FFFFFF);
   rect(bx,12,2,18,0x00FFFFFF);
@@ -165,7 +165,7 @@ void gfx_window_begin(const char *title) {
  rect(757,17,2,10,0x00000000);
  rect(753,25,10,2,0x00000000);
 
- unsigned int x=16;
+ unsigned int x=2;
  while(*title&&x<68) {
   for(int r=0;r<7;r++) {
    uint8_t bits=glyph(*title,r);
@@ -177,9 +177,9 @@ void gfx_window_begin(const char *title) {
   title++;
  }
  /* Recessed client area, as used by classic NT applications. */
- rect(10,34,780,458,0x00808080);
- rect(12,36,776,454,0x00FFFFFF);
- rect(14,38,772,450,0x00C0C0C0);
+ rect(10,34,800,458,0x00808080);
+ rect(12,36,796,454,0x00FFFFFF);
+ rect(14,38,792,450,0x00C0C0C0);
 }
 void gfx_clear(void) {
  if(!active)return;
