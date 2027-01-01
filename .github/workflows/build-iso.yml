@@ -2,7 +2,7 @@ name: Build Windows 96 ISO
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, windows96-setup-installer ]
   workflow_dispatch:
 
 permissions:
