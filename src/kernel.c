@@ -6,7 +6,7 @@
 #define VGA ((volatile uint16_t*)0xB8000)
 enum { BLACK=0, BLUE=1, GREEN=2, CYAN=3, RED=4, MAGENTA=5, BROWN=6, LIGHT_GREY=7, DARK_GREY=8, LIGHT_BLUE=9, LIGHT_GREEN=10, LIGHT_CYAN=11, LIGHT_RED=12, LIGHT_MAGENTA=13, YELLOW=14, WHITE=15 };
 static uint8_t attr=0x07;
-static uint8_t desktop_fg=WHITE,desktop_bg=BLUE;
+static uint8_t desktop_fg=WHITE,desktop_bg=CYAN;
 static unsigned int cx,cy;
 static int mouse_x=40,mouse_y=12,mouse_left,mouse_ready;
 static uint8_t mouse_packet[3],mouse_cycle;

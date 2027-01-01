@@ -4,11 +4,11 @@
 static volatile uint32_t *fb;
 static uint32_t pitch, screen_w, screen_h;
 static int active;
-static uint8_t desktop_background=1;
+static uint8_t desktop_background=3;
 static unsigned int origin_x, origin_y;
 
 static const uint8_t palette[16][3] = {
- {0,0,0},{0,0,170},{0,170,0},{0,170,170},{170,0,0},{170,0,170},{170,85,0},{170,170,170},
+ {0,0,0},{0,0,170},{0,170,0},{0,128,128},{170,0,0},{170,0,170},{170,85,0},{170,170,170},
  {85,85,85},{85,85,255},{85,255,85},{85,255,255},{255,85,85},{255,85,255},{255,255,85},{255,255,255}
 };
 static uint32_t rgb(uint8_t c) { return ((uint32_t)palette[c&15][0]<<16)|((uint32_t)palette[c&15][1]<<8)|palette[c&15][2]; }
