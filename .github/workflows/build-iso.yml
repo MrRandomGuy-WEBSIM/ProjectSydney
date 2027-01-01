@@ -2,7 +2,7 @@ name: Build Windows 96 ISO
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, windows96-setup-installer ]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,32 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools dosfstools
+          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools dosfstools parted
+
+      - name: Build the Windows 96 hard-disk installation image
+        run: |
+          make build/kernel.elf
+          IMAGE="$PWD/build/Windows96-install.img"
+          MOUNT="$PWD/build/install-root"
+          truncate -s 32M "$IMAGE"
+          sudo parted -s "$IMAGE" mklabel msdos mkpart primary fat16 1MiB 100% set 1 boot on
+          LOOP=$(sudo losetup --find --show --partscan "$IMAGE")
+          cleanup() {
+            sudo umount "$MOUNT" 2>/dev/null || true
+            sudo losetup -d "$LOOP" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          sudo mkfs.fat -F16 "${LOOP}p1"
+          sudo mkdir -p "$MOUNT"
+          sudo mount "${LOOP}p1" "$MOUNT"
+          sudo mkdir -p "$MOUNT/boot/grub"
+          sudo cp build/kernel.elf "$MOUNT/boot/kernel.elf"
+          printf 'set timeout=0\nset default=0\nmenuentry "Windows 96" { multiboot /boot/kernel.elf; boot }\n' | sudo tee "$MOUNT/boot/grub/grub.cfg" >/dev/null
+          sudo grub-install --target=i386-pc --boot-directory="$MOUNT/boot" --no-floppy "$LOOP"
+          sudo sync
+          sudo umount "$MOUNT"
+          sudo losetup -d "$LOOP"
+          trap - EXIT
 
       - name: Build bootable ISO
         run: make

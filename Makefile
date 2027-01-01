@@ -55,6 +55,7 @@ iso: $(BUILD)/kernel.elf
 	mkdir -p $(ISO_ROOT)/boot/grub
 	cp $(BUILD)/kernel.elf $(ISO_ROOT)/boot/kernel.elf
 	cp boot/grub.cfg $(ISO_ROOT)/boot/grub/grub.cfg
+	@if [ -f "$(BUILD)/Windows96-install.img" ]; then cp "$(BUILD)/Windows96-install.img" $(ISO_ROOT)/boot/Windows96-install.img; fi
 	grub-mkrescue -o $(BUILD)/Windows96.iso $(ISO_ROOT)
 
 

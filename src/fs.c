@@ -172,3 +172,56 @@ int fs_write(const char *name,const uint8_t *data,size_t len) {
  entry[30]=(uint8_t)(len>>16);entry[31]=(uint8_t)(len>>24);
  return ata_write(el,sector);
 }
+
+static uint32_t ata_primary_master_sectors(void) {
+ outb(ATA_DRIVE,0xA0);outb(ATA_CONTROL,0);
+ outb(ATA_SECCOUNT,0);outb(ATA_LBA0,0);outb(ATA_LBA1,0);outb(ATA_LBA2,0);
+ outb(ATA_COMMAND,0xEC);
+ uint8_t status=inb(ATA_STATUS);
+ if(status==0||status==0xFF||!ata_wait(1))return 0;
+ uint16_t identify[256];
+ for(unsigned int i=0;i<256;i++)identify[i]=inw(ATA_DATA);
+ if(identify[0]&0x8000)return 0; /* Refuse ATAPI CD/DVD devices. */
+ return (uint32_t)identify[60]|((uint32_t)identify[61]<<16);
+}
+static int ata_write_many(uint32_t lba,const uint8_t *src,uint8_t count) {
+ if(!count||lba>=0x10000000||lba+(uint32_t)count>0x10000000)return 0;
+ outb(ATA_DRIVE,(uint8_t)(0xE0|((lba>>24)&0x0F)));outb(ATA_CONTROL,0);
+ outb(ATA_SECCOUNT,count);outb(ATA_LBA0,(uint8_t)lba);
+ outb(ATA_LBA1,(uint8_t)(lba>>8));outb(ATA_LBA2,(uint8_t)(lba>>16));
+ outb(ATA_COMMAND,0x30);
+ for(unsigned int s=0;s<count;s++) {
+  if(!ata_wait(1))return 0;
+  for(unsigned int i=0;i<256;i++) {
+   uint16_t w=(uint16_t)src[s*512+i*2]|((uint16_t)src[s*512+i*2+1]<<8);
+   outw(ATA_DATA,w);
+  }
+ }
+ outb(ATA_COMMAND,0xE7);
+ return ata_wait(0);
+}
+/* Installs the complete, prebuilt BIOS/GRUB disk image onto the primary-master
+   ATA disk. The boot sector is written last so a failed copy stays unbootable. */
+int fs_install_image(const uint8_t *image,size_t bytes) {
+ if(!image||bytes<512||bytes%512||bytes>64u*1024u*1024u)return -1;
+ uint32_t sectors=(uint32_t)(bytes/512);
+ if(image[510]!=0x55||image[511]!=0xAA)return -2;
+ const uint8_t *partition=image+446;
+ if(!(partition[4]==0x04||partition[4]==0x06||partition[4]==0x0E))return -2;
+ uint32_t part_start=u32(partition+8),part_size=u32(partition+12);
+ if(!part_start||!part_size||part_start>=sectors||part_size>sectors-part_start)return -2;
+ uint32_t capacity=ata_primary_master_sectors();
+ if(capacity<sectors)return -3;
+ uint32_t lba=1;
+ while(lba<sectors) {
+  uint32_t remaining=sectors-lba;
+  uint8_t batch=(uint8_t)(remaining>255?255:remaining);
+  if(!ata_write_many(lba,image+(size_t)lba*512,batch))return -4;
+  lba+=batch;
+ }
+ if(!ata_write(0,image))return -4;
+ uint8_t verify[512];
+ if(!ata_read(0,verify))return -5;
+ for(unsigned int i=0;i<512;i++)if(verify[i]!=image[i])return -5;
+ return 1;
+}
