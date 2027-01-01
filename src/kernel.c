@@ -216,7 +216,7 @@ static int setup_from_multiboot(uint32_t mbi) {
    }
   }
  }
- setup_message("Welcome to Windows 96 Setup.","This will install Windows 96 on the primary-master IDE hard disk.","The selected disk will be completely erased.");
+ setup_message("Welcome to Windows 96 Setup.","This installs Windows 96 on the primary-master IDE hard disk.","Its partition table and first 32 MB will be overwritten.");
  text(3,10,"Target: Primary Master (IDE)",colour(BLACK,LIGHT_GREY));
  text(3,12,"Connect a virtual hard disk of at least 32 MB.",colour(BLACK,LIGHT_GREY));
  text(3,16,"ENTER = Install     ESC = Cancel",colour(WHITE,BLUE));
