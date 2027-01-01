@@ -181,6 +181,7 @@ static uint32_t ata_primary_master_sectors(void) {
  if(status==0||status==0xFF||!ata_wait(1))return 0;
  uint16_t identify[256];
  for(unsigned int i=0;i<256;i++)identify[i]=inw(ATA_DATA);
+ if(identify[0]&0x8000)return 0; /* Refuse ATAPI CD/DVD devices. */
  return (uint32_t)identify[60]|((uint32_t)identify[61]<<16);
 }
 static int ata_write_many(uint32_t lba,const uint8_t *src,uint8_t count) {
