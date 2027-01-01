@@ -58,7 +58,7 @@ iso: $(BUILD)/kernel.elf
 	grub-mkrescue -o $(BUILD)/Windows96.iso $(ISO_ROOT)
 
 hdd: $(BUILD)/kernel.elf
-	@if [ "$(id -u)" -eq 0 ]; then tools/build-hdd.sh; else sudo tools/build-hdd.sh; fi
+	@if [ "$$(id -u)" -eq 0 ]; then tools/build-hdd.sh; else sudo tools/build-hdd.sh; fi
 
 clean:
 	rm -rf "$(ISO_ROOT)" "$(BUILD)"/*.o "$(BUILD)/kernel.elf" "$(BUILD)/Windows96.iso"
