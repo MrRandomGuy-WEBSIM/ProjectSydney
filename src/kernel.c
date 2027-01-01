@@ -15,6 +15,7 @@ static uint16_t cursor_saved;
 static int cursor_visible;
 
 int fs_init(void);
+int fs_install_image(const uint8_t *,size_t);
 void gfx_init(uint32_t);
 int gfx_active(void);
 void gfx_desktop(void);
@@ -175,6 +176,76 @@ static char read_key(void){
  }
  return key;
 }
+
+static int contains_text(const char *s,const char *needle) {
+ if(!s||!needle)return 0;
+ for(;*s;s++){const char *a=s,*b=needle;while(*a&&*b&&*a==*b){a++;b++;}if(!*b)return 1;}
+ return 0;
+}
+static void setup_reboot(void) {
+ __asm__ volatile("cli");
+ for(unsigned int i=0;i<100000;i++)if(!(inb(0x64)&2))break;
+ outb(0x64,0xFE);
+ for(;;)__asm__ volatile("hlt");
+}
+static void setup_message(const char *a,const char *b,const char *c) {
+ clear(colour(BLACK,LIGHT_GREY));
+ fill(0,0,W,1,' ',colour(WHITE,BLUE));
+ text(2,0,"Windows 96 Setup",colour(WHITE,BLUE));
+ text(3,3,a,colour(BLACK,LIGHT_GREY));
+ if(b)text(3,5,b,colour(BLACK,LIGHT_GREY));
+ if(c)text(3,7,c,colour(BLACK,LIGHT_GREY));
+ text(3,23,"Windows 96  |  Setup",colour(BLACK,LIGHT_GREY));
+}
+static int setup_from_multiboot(uint32_t mbi) {
+ uint32_t flags=*(volatile uint32_t *)(uintptr_t)mbi;
+ if(!(flags&(1u<<2)))return 0;
+ const char *command=(const char *)(uintptr_t)*(volatile uint32_t *)(uintptr_t)(mbi+16);
+ if(!contains_text(command,"setup"))return 0;
+ const uint8_t *image=0;size_t image_bytes=0;
+ if(flags&(1u<<3)) {
+  uint32_t count=*(volatile uint32_t *)(uintptr_t)(mbi+20);
+  uint32_t address=*(volatile uint32_t *)(uintptr_t)(mbi+24);
+  for(uint32_t i=0;i<count;i++) {
+   const uint32_t *module=(const uint32_t *)(uintptr_t)(address+i*16);
+   const char *name=(const char *)(uintptr_t)module[2];
+   if(contains_text(name,"windows96-install")&&module[1]>module[0]) {
+    image=(const uint8_t *)(uintptr_t)module[0];
+    image_bytes=(size_t)(module[1]-module[0]);
+    break;
+   }
+  }
+ }
+ setup_message("Welcome to Windows 96 Setup.","This will install Windows 96 on the primary-master IDE hard disk.","The selected disk will be completely erased.");
+ text(3,10,"Target: Primary Master (IDE)",colour(BLACK,LIGHT_GREY));
+ text(3,12,"Connect a virtual hard disk of at least 32 MB.",colour(BLACK,LIGHT_GREY));
+ text(3,16,"ENTER = Install     ESC = Cancel",colour(WHITE,BLUE));
+ for(;;) {
+  char key=read_key();
+  if(key==27)setup_reboot();
+  if(key=='\n')break;
+ }
+ if(!image||image_bytes<512) {
+  setup_message("Setup cannot find its installation image.","The boot media is incomplete. No disk has been changed.","Restart and use the complete Windows 96 installation ISO.");
+  text(3,16,"Press ENTER to restart.",colour(WHITE,BLUE));
+  while(read_key()!='\n'){}
+  setup_reboot();
+ }
+ setup_message("Installing Windows 96...","Writing the bootable system image to the hard disk.","Do not switch off the computer.");
+ int result=fs_install_image(image,image_bytes);
+ if(result!=1) {
+  const char *reason=result==-2?"The installation image is invalid.":result==-3?"The hard disk is too small or not detected.":result==-4?"A disk write failed.":result==-5?"Disk verification failed.":"The installation image could not be used.";
+  setup_message("Windows 96 could not be installed.",reason,"The disk may contain incomplete data. Check the virtual disk and try again.");
+  text(3,16,"Press ENTER to restart.",colour(WHITE,BLUE));
+  while(read_key()!='\n'){}
+  setup_reboot();
+ }
+ setup_message("Windows 96 has been installed successfully.","Remove the installation CD/ISO from the virtual machine.","Press ENTER to restart and boot from the hard disk.");
+ while(read_key()!='\n'){}
+ setup_reboot();
+ return 1;
+}
+
 static void program_manager(void);
 static void launch_program(unsigned int n){
  switch(n){
@@ -295,6 +366,7 @@ static void handle_start(void){
 void kernel_main(uint32_t magic,uint32_t mbi){
  if(magic!=0x2BADB002){clear(colour(WHITE,RED));text(2,2,"BOOT ERROR: INVALID MULTIBOOT HANDOFF",colour(WHITE,RED));for(;;)__asm__ volatile("hlt");}
  gfx_init(mbi);
+ if(setup_from_multiboot(mbi))for(;;)__asm__ volatile("hlt");
  (void)fs_init();mouse_init();desktop();
  for(;;){
   if(mouse_poll()){
