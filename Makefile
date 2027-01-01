@@ -8,7 +8,7 @@ LDFLAGS := -m elf_i386 -T boot/linker.ld -nostdlib
 BUILD := build
 ISO_ROOT := $(BUILD)/iso
 
-.PHONY: all clean iso disk
+.PHONY: all clean iso disk hdd
 
 all: iso disk
 
@@ -56,6 +56,9 @@ iso: $(BUILD)/kernel.elf
 	cp $(BUILD)/kernel.elf $(ISO_ROOT)/boot/kernel.elf
 	cp boot/grub.cfg $(ISO_ROOT)/boot/grub/grub.cfg
 	grub-mkrescue -o $(BUILD)/Windows96.iso $(ISO_ROOT)
+
+hdd: $(BUILD)/kernel.elf
+	@if [ "$(id -u)" -eq 0 ]; then tools/build-hdd.sh; else sudo tools/build-hdd.sh; fi
 
 clean:
 	rm -rf "$(ISO_ROOT)" "$(BUILD)"/*.o "$(BUILD)/kernel.elf" "$(BUILD)/Windows96.iso"
